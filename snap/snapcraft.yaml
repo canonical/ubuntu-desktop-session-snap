@@ -194,6 +194,23 @@ layout:
   # passed through.
   /usr/bin/orca:
     bind-file: $SNAP/usr/bin/orca
+  # ibus-daemon's default config component names this absolute path in its
+  # component XML; expose the GNOME content snap's implementation there.
+  /usr/libexec/ibus-dconf:
+    bind-file: $SNAP/gnome/usr/libexec/ibus-dconf
+  # The default IBus component registry starts this GTK extension helper.
+  /usr/libexec/ibus-extension-gtk3:
+    bind-file: $SNAP/gnome/usr/libexec/ibus-extension-gtk3
+  # ibus-dconf uses this profile to select the session's IBus dconf database.
+  /etc/dconf/profile/ibus:
+    bind-file: $SNAP/gnome/etc/dconf/profile/ibus
+  # ibus-daemon looks up dconf.xml in this compiled-in component directory.
+  /usr/share/ibus/component:
+    bind: $SNAP/gnome/usr/share/ibus/component
+  # GTK loads input methods from this compiled-in module directory. The IBus
+  # module is provided by the already installed gnome-46 content snap.
+  /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gtk-3.0/3.0.0/immodules/im-ibus.so:
+    bind-file: $SNAP/gnome-46-2404/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gtk-3.0/3.0.0/immodules/im-ibus.so
 
 apps:
   ubuntu-desktop-session:
@@ -214,6 +231,9 @@ apps:
       - gnome-content-launch
       - systemd-user-control
       - gsettings
+      # run-session.sh builds the GTK IBus module cache from this content
+      # provider before any GTK client starts (prepare-ibus-gtk-cache.sh).
+      - gnome-46-2404
 
   ensure-x11-dir:
     # T53: the boot-time root pass for /tmp/.X11-unix in this snap's
@@ -314,16 +334,6 @@ apps:
       - pipewire
       - desktop-legacy
       # xdg-desktop-portal-gnome reads the user's GSettings (dconf).
-      - gsettings
-
-  ibus-service:
-    command: run.sh /usr/bin/ibus-daemon --panel disable
-    daemon: dbus
-    daemon-scope: user
-    activates-on:
-      - dbus-ibus
-    plugs:
-      # ibus-daemon reads its GSettings (dconf).
       - gsettings
 
   ibus-gtk3-service:
@@ -569,7 +579,7 @@ apps:
       - dbus-session-environment-broker
       - session-environment-broker-api
   gnome-shell:
-    command: run.sh /usr/bin/gnome-shell
+    command: run-gnome-shell.sh
     slots:
       - desktop
       - wayland
@@ -617,6 +627,10 @@ apps:
       # implicit slot (gadget-statically connected, see the gadget
       # desktop/26 connections block and build.sh gnome_gadget_connections).
       - desktop-legacy
+      # IBus publishes one normal-session bus to confined clients such as
+      # Myna; these two write paths are limited to its address and socket dirs.
+      - ibus-address
+      - ibus-cache
       # T16 gate-1: client consent edge toward the snapped a11y provider
       # (ubuntu-desktop-a11y:dbus-a11y); the provider's receive rules
       # only admit connected-plug labels + unconfined peers. Spike wiring:
@@ -1340,6 +1354,12 @@ plugs:
     content: gnome-desktop-runtime
     interface: content
     target: $SNAP/gnome
+  # GTK's IBus module is absent from gnome-desktop-runtime; expose the single
+  # module file from the already installed gnome-46 content provider.
+  gnome-46-2404:
+    content: gnome-46-2404
+    interface: content
+    target: $SNAP/gnome-46-2404
   session-environment-broker-client:
     interface: session-environment-broker
   dbus-portal-desktop:
@@ -1426,6 +1446,14 @@ plugs:
     interface: dbus
     bus: session
     name: ca.desrt.dconf
+  ibus-address:
+    interface: personal-files
+    write:
+      - $HOME/.config/ibus/bus
+  ibus-cache:
+    interface: personal-files
+    write:
+      - $HOME/.cache/ibus
   pictures-directory:
     interface: personal-files
     write:
