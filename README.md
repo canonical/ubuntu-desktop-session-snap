@@ -45,6 +45,10 @@ narrow `personal-files` permission for Bash startup files and history,
 allowing interactive shells to access their working directory, load the
 user's Bash configuration, and persist command history.
 
+The session publishes an IBus address in `~/.config/ibus/bus/` and a
+socket in `~/.cache/ibus/` for classic-compatible clients. Each daemon
+start uses a new socket name so stale sockets cannot block a later boot.
+
 ## Session environment broker
 
 `gnome-session-service` forwards Mutter's `Setenv` updates through the
