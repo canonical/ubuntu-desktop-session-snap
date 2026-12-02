@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+uid=$(id -u)
+export IBUS_ADDRESS_FILE="$SNAP_REAL_HOME/.config/ibus/bus/ubuntu-desktop-session"
+socket="$SNAP_REAL_HOME/.cache/ibus/dbus-ubuntu-desktop-session-$uid-$$"
+
+exec "$SNAP/gnome/usr/bin/ibus-daemon" \
+	--cache=refresh \
+	--address="unix:path=$socket" \
+	"$@"

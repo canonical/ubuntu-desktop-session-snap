@@ -39,6 +39,24 @@ fi
 export GNOME_SHELL_SESSION_MODE=ubuntu
 export XDG_CURRENT_DESKTOP=ubuntu:GNOME
 
+# Generate GTK's IBus module cache from the gnome-46 content snap before any
+# GTK client starts. On success GTK's IBus input method becomes active for the
+# whole session; on failure log and keep GTK's default input method - the
+# desktop must not depend on the cache existing.
+cache_file="$SNAP_USER_COMMON/.cache/gtk-3.0/3.0.0/immodules.cache"
+if "$SNAP/prepare-ibus-gtk-cache.sh" >/dev/null && [ -r "$cache_file" ]; then
+	export GTK_IM_MODULE=ibus
+	export GTK_IM_MODULE_FILE="$cache_file"
+else
+	echo "GTK IBus module cache unavailable; keeping the default GTK input method" >&2
+	unset GTK_IM_MODULE GTK_IM_MODULE_FILE
+fi
+
+# Publish the same IBus address path (and the GTK input-method state) to the
+# user manager so systemd-launched clients (for example gnome-terminal-server)
+# join GNOME Shell's IBus daemon.
+"$SNAP/set-ibus-address-environment.sh" >/dev/null
+
 if ! grep "^snap$" $HOME/.hidden 2>&1 > /dev/null; then
   echo "snap" >> $HOME/.hidden
 fi
