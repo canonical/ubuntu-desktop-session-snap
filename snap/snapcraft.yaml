@@ -418,6 +418,7 @@ apps:
       - gsettings
       - wayland-client
       - desktop-legacy
+      - network-manager
   gnome-control-center-global-shortcuts-provider:
     command: run.sh /usr/libexec/gnome-control-center-global-shortcuts-provider
     slots:
