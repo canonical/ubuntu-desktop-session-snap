@@ -1,0 +1,21 @@
+#!/bin/sh
+# Configure hook for ubuntu-desktop-session.
+#
+# The VPN credential directory exported through the vpn-creds content
+# slot. gnome-control-center writes the CA/certificate/key files an
+# OpenVPN profile refers to into a per-user subdirectory here (it sets
+# NM_CERT_PATH to it, which is where libnm puts the certificates
+# extracted from an imported .ovpn), and NetworkManager reads them from
+# this snap's path when it activates the connection.
+#
+# $SNAP_COMMON itself is root-owned and not writable by the session's
+# users, so make this one subdirectory sticky and world-writable
+# (/tmp style) and let each user create a private 0700 subdirectory
+# inside it. Files are written 0600 by their owner, so no user can read
+# another user's credentials.
+set -eu
+
+staging="$SNAP_COMMON/vpn-creds"
+
+mkdir -p "$staging"
+chmod 1777 "$staging"
