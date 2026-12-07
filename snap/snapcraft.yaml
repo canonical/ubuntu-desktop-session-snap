@@ -68,6 +68,22 @@ layout:
     bind: $SNAP/gnome/usr/share/xml/iso-codes
   /usr/share/pixmaps/ubuntu-logo-text-dark.svg:
     bind-file: $SNAP/usr/share/pixmaps/ubuntu-logo-text-dark.svg
+  # The OpenVPN VPN plugin metadata and libraries (see the
+  # network-manager-* apps): libnm reads provider metadata from the
+  # compiled-in /usr/lib/NetworkManager/VPN and dlopen()s the plugin
+  # libraries from the compiled-in multiarch NetworkManager directory.
+  # Neither path exists in this snap, so Settings saw no VPN provider and
+  # offered only WireGuard and the generic importer. Both come from the
+  # gnome-desktop-runtime content snap (its nm-openvpn-client part).
+  /usr/lib/NetworkManager/VPN:
+    bind: $SNAP/gnome/usr/lib/NetworkManager/VPN
+  /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/NetworkManager:
+    bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/NetworkManager
+  # The OpenVPN auth dialog named by the plugin metadata. gnome-shell
+  # spawns it from that absolute path when a connection asks for
+  # credentials, so the bind has to be snap-wide.
+  /usr/libexec/nm-openvpn-auth-dialog:
+    bind-file: $SNAP/gnome/usr/libexec/nm-openvpn-auth-dialog
   # T26 gap (a) follow-up: mutter (the session's gnome-shell) spawns
   # Xwayland on demand from the compiled-in /usr/bin/Xwayland when the
   # first X11 client asks for the display - the thin base ships no
