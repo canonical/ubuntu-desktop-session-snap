@@ -437,6 +437,16 @@ apps:
       - network-manager
       - cups-control
       - polkit-agent
+      # The VPN pages read files the user picks in a file chooser, and
+      # that chooser is the document portal's. It still returns the plain
+      # path: before granting a document it asks `snap routine
+      # file-access` whether the snap can already read the file, and that
+      # check is snap-wide, so `home` here makes it answer yes and no
+      # document is granted. Until file access can be checked per app,
+      # the app must therefore be able to read the path itself, hence
+      # `home`. It is broad; the narrower fix is per-app file access plus
+      # the `desktop` plug.
+      - home
   gnome-control-center-global-shortcuts-provider:
     command: run.sh /usr/libexec/gnome-control-center-global-shortcuts-provider
     slots:
