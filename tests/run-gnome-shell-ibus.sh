@@ -20,7 +20,7 @@ fail() {
 }
 
 run_case() {
-	local name=$1 session_class=$2 shell_mode=$3 cache_file=$4 stale_gtk=$5 args=$6 want=$7
+	local name=$1 session_class=$2 shell_mode=$3 gtk_module=$4 gtk_file=$5 args=$6 want=$7
 	local calls="$TMP/$name.calls"
 	: > "$calls"
 	env \
@@ -30,8 +30,8 @@ run_case() {
 		CALL_LOG="$calls" \
 		XDG_SESSION_CLASS="$session_class" \
 		GNOME_SHELL_SESSION_MODE="$shell_mode" \
-		GTK_IM_MODULE_FILE="$cache_file" \
-		GTK_IM_MODULE="$stale_gtk" \
+		GTK_IM_MODULE="$gtk_module" \
+		GTK_IM_MODULE_FILE="$gtk_file" \
 		"$HELPER" $args
 
 	local got
@@ -44,21 +44,18 @@ run_case() {
 
 [ -x "$HELPER" ] || fail "wrapper is missing or not executable: $HELPER"
 
+# The shell does not use the GTK IM module (St UI, IBus integration through
+# GI), so the wrapper must not set or read the snap-private GTK cache; run.sh
+# supplies it to the snap's own GTK apps.
 mkdir -p "$TMP/cache-dir"
 : > "$TMP/cache-dir/immodules.cache"
-run_case normal-user user ubuntu "$TMP/cache-dir/immodules.cache" '' '--mode=ubuntu' \
-	"IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session
-GTK_IM_MODULE=ibus
-GTK_IM_MODULE_FILE=$TMP/cache-dir/immodules.cache
-PATH=$TMP/snap/ibus-bin:/usr/bin:/bin
-run.sh /usr/bin/gnome-shell --mode=ubuntu"
-run_case normal-user-no-cache user ubuntu "$TMP/no-such-cache" ibus '--mode=ubuntu' \
+run_case normal-user user ubuntu '' '' '--mode=ubuntu' \
 	"IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session
 GTK_IM_MODULE=
 GTK_IM_MODULE_FILE=
 PATH=$TMP/snap/ibus-bin:/usr/bin:/bin
 run.sh /usr/bin/gnome-shell --mode=ubuntu"
-run_case gdm-greeter greeter gdm "$TMP/cache-dir/immodules.cache" ibus '--mode=gdm --no-x11' \
+run_case gdm-greeter greeter gdm ibus "$TMP/cache-dir/immodules.cache" '--mode=gdm --no-x11' \
 	"IBUS_ADDRESS_FILE=
 GTK_IM_MODULE=ibus
 GTK_IM_MODULE_FILE=$TMP/cache-dir/immodules.cache

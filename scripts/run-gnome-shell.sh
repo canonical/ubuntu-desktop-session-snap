@@ -19,12 +19,13 @@ if [ "$greeter" = false ] && {
 	[ "${XDG_SESSION_CLASS:-}" = user ] ||
 	[ "${GNOME_SHELL_SESSION_MODE:-}" = ubuntu ]
 }; then
+	# The shell's UI is St and its IBus integration goes through GI
+	# (IBusManager over D-Bus), not the GTK IM module, so the shell does not
+	# need the snap-private GTK module cache. Do not set or inspect the GTK
+	# input-method variables here: run.sh supplies them to the snap's own GTK
+	# apps, and relying on them in the shell would leak the snap-private path
+	# to processes the shell spawns.
 	export IBUS_ADDRESS_FILE="$SNAP_REAL_HOME/.config/ibus/bus/ubuntu-desktop-session"
-	if [ -n "${GTK_IM_MODULE_FILE:-}" ] && [ -r "$GTK_IM_MODULE_FILE" ]; then
-		export GTK_IM_MODULE=ibus
-	else
-		unset GTK_IM_MODULE GTK_IM_MODULE_FILE
-	fi
 	export PATH="$SNAP/ibus-bin:$PATH"
 fi
 
