@@ -25,6 +25,7 @@ jobs:
           tests/ibus-daemon-session.sh \
           tests/run-session-ibus-cache.sh \
           tests/ibus-env-scope.sh \
+          tests/ibus-portal-address.sh \
           tests/snapcraft-ibus-wiring.sh
         do
           echo "### $test"
@@ -72,6 +73,7 @@ jobs:
           tests/ibus-daemon-session.sh \
           tests/run-session-ibus-cache.sh \
           tests/ibus-env-scope.sh \
+          tests/ibus-portal-address.sh \
           tests/snapcraft-ibus-wiring.sh
         do
           echo "### $test"

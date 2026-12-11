@@ -35,6 +35,13 @@ launcher_plugs=$(awk '/^  ubuntu-desktop-session:/{f=1; next} f && /^  [a-z]/{f=
 grep -qE "^[[:space:]]+- gnome-46-2404\$" <<<"$launcher_plugs" ||
 	fail "the ubuntu-desktop-session launcher must reference the gnome-46-2404 plug"
 
+# The portal is an IBus client: it reads the published address under
+# ~/.config/ibus/bus and connects to the daemon's socket under ~/.cache/ibus;
+# desktop-legacy grants both, like the session's other IBus clients.
+portal_plugs=$(awk '/^  ibus-portal-service:/{f=1; next} f && /^  [a-z]/{f=0} f && /^    plugs:/{p=1; next} p && /^  [a-z]/{p=0} p{print}' "$YAML")
+grep -qE "^[[:space:]]+- desktop-legacy\$" <<<"$portal_plugs" ||
+	fail "ibus-portal-service must reference the desktop-legacy plug for the IBus address/socket"
+
 # The default xkb engine's simple.xml component execs this helper at its
 # compiled-in path; without the bind `ibus engine xkb:us::eng` hangs and the
 # session has no global engine.
