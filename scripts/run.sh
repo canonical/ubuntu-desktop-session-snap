@@ -20,17 +20,6 @@ fi
 . "$SNAP/fontconfig-env.sh" || exit 1
 . "$SNAP/gdk-pixbuf-env.sh" || exit 1
 
-# GTK's IBus input method is enabled only for this snap's own GTK apps: the
-# module cache is generated in SNAP_USER_COMMON (run-session.sh), which other
-# snaps cannot read (the home interface denies ~/snap/**), so publishing it to
-# the whole session would make external GTK 3 snaps fall back to builtin
-# modules and lose their loadable input methods. The greeter and wizard have
-# no cache and keep GTK's default input method.
-cache_file="$SNAP_USER_COMMON/.cache/gtk-3.0/3.0.0/immodules.cache"
-if [ -r "$cache_file" ]; then
-	export GTK_IM_MODULE=ibus GTK_IM_MODULE_FILE="$cache_file"
-fi
-
 case "$1" in
 	/usr/*)
 		content_command="$SNAP/gnome$1"
@@ -40,6 +29,22 @@ case "$1" in
 		fi
 		;;
 esac
+
+# GTK's IBus input method is enabled only for this snap's own GTK apps: the
+# module cache is generated in SNAP_USER_COMMON (run-session.sh), which other
+# snaps cannot read (the home interface denies ~/snap/**), so publishing it to
+# the whole session would make external GTK 3 snaps fall back to builtin
+# modules and lose their loadable input methods. gnome-shell is excluded: it
+# is not a GTK app (its UI is St and its IBus integration goes through GI) and
+# it launches other snaps' apps as children, which would inherit the
+# unreadable path (snap-exec preserves the environment). The greeter and
+# wizard have no cache and keep GTK's default input method.
+cache_file="$SNAP_USER_COMMON/.cache/gtk-3.0/3.0.0/immodules.cache"
+if [ "$1" != /usr/bin/gnome-shell ] &&
+	[ "$1" != "$SNAP/gnome/usr/bin/gnome-shell" ] &&
+	[ -r "$cache_file" ]; then
+	export GTK_IM_MODULE=ibus GTK_IM_MODULE_FILE="$cache_file"
+fi
 
 # The screencast entry point is a GJS module rather than an executable.
 if [ "$1" = "$SNAP/gnome/usr/bin/gjs" ] &&
