@@ -16,6 +16,20 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
     - uses: actions/checkout@v5
+    - name: Run host tests
+      run: |
+        for test in \
+          tests/prepare-ibus-gtk-cache.sh \
+          tests/set-ibus-address-environment.sh \
+          tests/run-gnome-shell-ibus.sh \
+          tests/ibus-daemon-session.sh \
+          tests/run-session-ibus-cache.sh \
+          tests/ibus-env-scope.sh \
+          tests/snapcraft-ibus-wiring.sh
+        do
+          echo "### $test"
+          bash "$test"
+        done
     - uses: snapcore/action-build@v1
       id: snapcraft
       with:
@@ -49,6 +63,20 @@ jobs:
     runs-on: ubuntu-26.04-arm
     steps:
     - uses: actions/checkout@v5
+    - name: Run host tests
+      run: |
+        for test in \
+          tests/prepare-ibus-gtk-cache.sh \
+          tests/set-ibus-address-environment.sh \
+          tests/run-gnome-shell-ibus.sh \
+          tests/ibus-daemon-session.sh \
+          tests/run-session-ibus-cache.sh \
+          tests/ibus-env-scope.sh \
+          tests/snapcraft-ibus-wiring.sh
+        do
+          echo "### $test"
+          bash "$test"
+        done
     - uses: snapcore/action-build@v1
       id: snapcraft
       with:
