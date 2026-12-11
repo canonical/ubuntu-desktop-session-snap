@@ -26,7 +26,8 @@ jobs:
           tests/run-session-ibus-cache.sh \
           tests/ibus-env-scope.sh \
           tests/ibus-portal-address.sh \
-          tests/snapcraft-ibus-wiring.sh
+          tests/snapcraft-ibus-wiring.sh \
+          tests/snapcraft-compositor-slots.sh
         do
           echo "### $test"
           bash "$test"
@@ -74,7 +75,8 @@ jobs:
           tests/run-session-ibus-cache.sh \
           tests/ibus-env-scope.sh \
           tests/ibus-portal-address.sh \
-          tests/snapcraft-ibus-wiring.sh
+          tests/snapcraft-ibus-wiring.sh \
+          tests/snapcraft-compositor-slots.sh
         do
           echo "### $test"
           bash "$test"

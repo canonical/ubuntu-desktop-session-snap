@@ -1591,6 +1591,21 @@ slots:
         - $SNAP_COMMON/vpn-creds
   desktop:
     interface: desktop
+  # The compositor sockets, exported to snapped clients (e.g. a HUD).
+  # gnome-shell (mutter) creates the Wayland socket at
+  # /run/user/<uid>/snap.ubuntu-desktop-session/wayland-0; the wayland
+  # interface's connected-plug rule grants a connected client
+  #   owner /run/user/[0-9]*/snap.ubuntu-desktop-session/wayland-[0-9]* rw
+  # The x11 base declaration allows an app-provided slot (slot-snap-type:
+  # app), and its connected-plug rules bind-mount this snap's private
+  # /tmp/.X11-unix (the dir ensure-x11-dir.sh normalizes) into the client
+  # and grant the abstract X11 socket. Both slots are kept app-scoped by
+  # the compositor apps' slots lists below, so the permanent-slot
+  # privileges (sys_admin, /dev/input) stay out of every other app.
+  wayland:
+    interface: wayland
+  x11:
+    interface: x11
   session-environment-broker-api:
     interface: session-environment-broker
   dbus-session-environment-broker:
