@@ -1,7 +1,13 @@
 #!/bin/sh
 
 # Systemd D-Bus activation does not inherit IBUS_ADDRESS from ibus-daemon.
-# IBus writes it to a config file keyed by the display's bare socket name.
+# Prefer the address the session published in IBUS_ADDRESS_FILE (the flat
+# file written by the session's ibus-daemon wrapper); fall back to IBus's
+# standard per-display file so a session without the published address
+# still works.
+if [ -z "${IBUS_ADDRESS:-}" ] && [ -n "${IBUS_ADDRESS_FILE:-}" ] && [ -r "$IBUS_ADDRESS_FILE" ]; then
+	IBUS_ADDRESS=$(sed -n 's/^IBUS_ADDRESS=//p' "$IBUS_ADDRESS_FILE")
+fi
 if [ -z "${IBUS_ADDRESS:-}" ]; then
 	display=${WAYLAND_DISPLAY:-${DISPLAY:-}}
 	display=${display##*/}

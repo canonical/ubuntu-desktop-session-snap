@@ -358,6 +358,11 @@ apps:
     daemon-scope: user
     plugs:
       - wayland-client
+      # The portal is an IBus client: it reads the published address under
+      # ~/.config/ibus/bus and connects to the daemon's socket under
+      # ~/.cache/ibus. desktop-legacy grants both, like the session's other
+      # IBus clients.
+      - desktop-legacy
       # The ibus portal reads the user's GSettings (dconf).
       - gsettings
     activates-on:
