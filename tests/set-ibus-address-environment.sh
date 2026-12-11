@@ -42,15 +42,20 @@ run_case() {
 
 [ -x "$HELPER" ] || fail "helper is missing or not executable: $HELPER"
 
+uid=$(id -u)
+
 # A readable cache must not be published: the path is snap-private, so
 # systemd-launched clients (including other snaps) cannot open it and GTK
-# would drop all loadable input methods. Only the IBus address is shared.
+# would drop all loadable input methods. The IBus address and the pipewire
+# runtime dir are shared instead.
 mkdir -p "$TMP/common/.cache/gtk-3.0/3.0.0"
 cache_file="$TMP/common/.cache/gtk-3.0/3.0.0/immodules.cache"
 : > "$cache_file"
-run_case normal-user-readable-cache user ubuntu "$cache_file" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session']"
-run_case cache-missing user ubuntu "$TMP/no-such-cache" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session']"
+run_case normal-user-readable-cache user ubuntu "$cache_file" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session','PIPEWIRE_RUNTIME_DIR=/run/user/$uid/snap.pipewire']"
+grep -Fq "PIPEWIRE_RUNTIME_DIR=/run/user/$uid/snap.pipewire" "$TMP/normal-user-readable-cache.calls" ||
+	fail 'the pipewire runtime dir was not published to the user manager'
+run_case cache-missing user ubuntu "$TMP/no-such-cache" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session','PIPEWIRE_RUNTIME_DIR=/run/user/$uid/snap.pipewire']"
 run_case gdm-greeter greeter gdm "$cache_file" ''
 run_case user-non-ubuntu user gdm "$cache_file" ''
 
-printf 'PASS: export the IBus address only to the normal GNOME user manager\n'
+printf 'PASS: export the IBus address and pipewire runtime dir to the normal GNOME user manager\n'
