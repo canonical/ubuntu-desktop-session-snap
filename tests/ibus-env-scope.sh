@@ -81,8 +81,9 @@ cat > "$TMP/bin/chmod" <<'EOF'
 #!/bin/sh
 exit 0
 EOF
-chmod +x "$TMP/snap/prepare-ibus-gtk-cache.sh" "$TMP/snap/set-ibus-address-environment.sh" \
-	"$TMP/snap/usr/bin/gnome-session" "$TMP/apps/external" "$TMP/apps/session-gtk-app" \
+chmod +x "$TMP/snap/ensure-x11-dir.sh" "$TMP/snap/prepare-ibus-gtk-cache.sh" \
+	"$TMP/snap/set-ibus-address-environment.sh" "$TMP/snap/usr/bin/gnome-session" \
+	"$TMP/apps/external" "$TMP/apps/session-gtk-app" \
 	"$TMP/bin/id" "$TMP/bin/xdg-user-dirs-update" "$TMP/bin/mkdir" "$TMP/bin/chmod"
 
 fail() {
@@ -140,6 +141,26 @@ grep -Fxq 'app GTK_IM_MODULE=ibus' "$app_calls" ||
 	fail 'run.sh did not enable the GTK IBus module for a session app'
 grep -Fxq "app GTK_IM_MODULE_FILE=$cache" "$app_calls" ||
 	fail 'run.sh did not pass the module cache to a session app'
+
+# 2b. gnome-shell is not a GTK app and launches other snaps' apps as
+#     children, so run.sh must not hand it the cache either.
+mkdir -p "$TMP/snap/gnome/usr/bin"
+cp "$TMP/apps/session-gtk-app" "$TMP/snap/gnome/usr/bin/gnome-shell"
+chmod +x "$TMP/snap/gnome/usr/bin/gnome-shell"
+shell_calls="$TMP/shell.calls"
+: > "$shell_calls"
+env \
+	PATH="$TMP/bin:$PATH" \
+	HOME="$TMP/home" \
+	SNAP="$TMP/snap" \
+	SNAP_USER_COMMON="$TMP/common" \
+	XDG_RUNTIME_DIR="$TMP/runtime" \
+	CALL_LOG="$shell_calls" \
+	"$RUN" /usr/bin/gnome-shell >> "$shell_calls"
+grep -Fxq 'app GTK_IM_MODULE=' "$shell_calls" ||
+	fail 'run.sh handed the GTK IBus module to gnome-shell'
+grep -Fxq 'app GTK_IM_MODULE_FILE=' "$shell_calls" ||
+	fail 'run.sh handed the module cache path to gnome-shell'
 
 # 3. Without a cache (greeter/wizard) run.sh leaves GTK's default alone.
 empty_calls="$TMP/empty.calls"
