@@ -67,7 +67,7 @@ fail() {
 }
 
 run_case() {
-	local name=$1 mode=$2 want_gtk=$3
+	local name=$1 mode=$2
 	local calls="$TMP/$name.calls"
 	: > "$calls"
 	env \
@@ -84,31 +84,32 @@ run_case() {
 		GTK_IM_MODULE_FILE="$TMP/stale-cache" \
 		"$RUN_SESSION" >/dev/null 2>"$TMP/$name.err"
 
-	local manager shell
-	manager=$(sed -n 's/^manager GTK_IM_MODULE=//p' "$calls")
-	shell=$(sed -n 's/^gnome-session GTK_IM_MODULE=//p' "$calls")
-	[ "$manager" = "$want_gtk" ] || {
-		cat "$calls" >&2
-		cat "$TMP/$name.err" >&2
-		fail "$name: manager GTK_IM_MODULE was '$manager', expected '$want_gtk'"
-	}
-	[ "$shell" = "$want_gtk" ] || fail "$name: session GTK_IM_MODULE was '$shell', expected '$want_gtk'"
+	local manager_module manager_file session_module session_file
+	manager_module=$(sed -n 's/^manager GTK_IM_MODULE=//p' "$calls")
+	manager_file=$(sed -n 's/^manager GTK_IM_MODULE_FILE=//p' "$calls")
+	session_module=$(sed -n 's/^gnome-session GTK_IM_MODULE=//p' "$calls")
+	session_file=$(sed -n 's/^gnome-session GTK_IM_MODULE_FILE=//p' "$calls")
+	for value in "$manager_module" "$manager_file" "$session_module" "$session_file"; do
+		[ -z "$value" ] || {
+			cat "$calls" >&2
+			fail "$name: a GTK input-method variable was published"
+		}
+	done
 	grep -Fq "IBUS_ADDRESS_FILE=$TMP/home/.config/ibus/bus/ubuntu-desktop-session" "$calls" ||
 		fail "$name: shared IBus address was not preserved"
 	grep -Fq 'args --session=ubuntu' "$calls" || fail "$name: GNOME session was not started"
 }
 
-run_case cache-ready success ibus
-grep -Fq "GTK_IM_MODULE_FILE=$TMP/snap/common/.cache/gtk-3.0/3.0.0/immodules.cache" "$TMP/cache-ready.calls" ||
-	fail 'cache-ready: manager/session did not receive the generated cache path'
+run_case cache-ready success
 grep -Fq 'GTK IBus module cache unavailable' "$TMP/cache-ready.err" &&
 	fail 'cache-ready: cache warning was logged unexpectedly'
+test -r "$TMP/snap/common/.cache/gtk-3.0/3.0.0/immodules.cache" ||
+	fail 'cache-ready: the module cache was not generated'
+grep -Fq 'immodules.cache' "$TMP/cache-ready.calls" &&
+	fail 'cache-ready: manager/session received the snap-private cache path'
 
-run_case cache-failed fail ''
+run_case cache-failed fail
 grep -Fq 'GTK IBus module cache unavailable; keeping the default GTK input method' "$TMP/cache-failed.err" ||
 	fail 'cache-failed: missing warning for GTK fallback'
-if grep -Eq '^(manager|gnome-session) GTK_IM_MODULE_FILE=.' "$TMP/cache-failed.calls"; then
-	fail 'cache-failed: GTK_IM_MODULE_FILE was published'
-fi
 
-printf 'PASS: session enables GTK IBus only when a valid module cache is generated\n'
+printf 'PASS: session generates the GTK IBus cache without exporting it\n'

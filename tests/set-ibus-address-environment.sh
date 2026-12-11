@@ -28,6 +28,7 @@ run_case() {
 		SNAP_REAL_HOME="$TMP/real-home" \
 		XDG_SESSION_CLASS="$session_class" \
 		GNOME_SHELL_SESSION_MODE="$shell_mode" \
+		GTK_IM_MODULE=stale \
 		GTK_IM_MODULE_FILE="$cache_file" \
 		"$HELPER"
 
@@ -41,10 +42,13 @@ run_case() {
 
 [ -x "$HELPER" ] || fail "helper is missing or not executable: $HELPER"
 
+# A readable cache must not be published: the path is snap-private, so
+# systemd-launched clients (including other snaps) cannot open it and GTK
+# would drop all loadable input methods. Only the IBus address is shared.
 mkdir -p "$TMP/common/.cache/gtk-3.0/3.0.0"
 cache_file="$TMP/common/.cache/gtk-3.0/3.0.0/immodules.cache"
 : > "$cache_file"
-run_case normal-user user ubuntu "$cache_file" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session','GTK_IM_MODULE=ibus','GTK_IM_MODULE_FILE=$cache_file']"
+run_case normal-user-readable-cache user ubuntu "$cache_file" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session']"
 run_case cache-missing user ubuntu "$TMP/no-such-cache" "gdbus call --session --dest org.freedesktop.systemd1 --object-path /org/freedesktop/systemd1 --method org.freedesktop.systemd1.Manager.UnsetAndSetEnvironment @as ['GTK_IM_MODULE','GTK_IM_MODULE_FILE'] ['IBUS_ADDRESS_FILE=$TMP/real-home/.config/ibus/bus/ubuntu-desktop-session']"
 run_case gdm-greeter greeter gdm "$cache_file" ''
 run_case user-non-ubuntu user gdm "$cache_file" ''

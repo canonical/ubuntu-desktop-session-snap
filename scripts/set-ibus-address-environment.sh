@@ -4,11 +4,13 @@ set -eu
 [ "${XDG_SESSION_CLASS:-}" = user ] || exit 0
 [ "${GNOME_SHELL_SESSION_MODE:-}" = ubuntu ] || exit 0
 
+# Keep the GTK input-method variables in the unset list to clean up values
+# published by older session snaps, but never publish them: the module cache
+# is snap-private and systemd-launched clients (including other snaps) cannot
+# read it, which would make GTK drop all loadable input methods. Only the
+# IBus address is shared.
 unset_values="'GTK_IM_MODULE','GTK_IM_MODULE_FILE'"
 set_values="'IBUS_ADDRESS_FILE=$SNAP_REAL_HOME/.config/ibus/bus/ubuntu-desktop-session'"
-if [ -n "${GTK_IM_MODULE_FILE:-}" ] && [ -r "$GTK_IM_MODULE_FILE" ]; then
-	set_values="$set_values,'GTK_IM_MODULE=ibus','GTK_IM_MODULE_FILE=$GTK_IM_MODULE_FILE'"
-fi
 
 exec gdbus call \
 	--session \
