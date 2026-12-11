@@ -27,14 +27,6 @@ if [ "$greeter" = false ] && {
 	# to processes the shell spawns.
 	export IBUS_ADDRESS_FILE="$SNAP_REAL_HOME/.config/ibus/bus/ubuntu-desktop-session"
 	export PATH="$SNAP/ibus-bin:$PATH"
-
-	# The shell is the session's main launcher for other snaps' apps, and
-	# snap run preserves the environment. The snap-wide environment points
-	# XDG_CACHE_HOME, XDG_CONFIG_HOME, XDG_DATA_HOME and XDG_STATE_HOME at
-	# this snap's private SNAP_USER_COMMON, which other snaps cannot read.
-	# Clear them so the shell and the apps it spawns fall back to their own
-	# homes instead of the session snap's private cache/config dirs.
-	unset XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME
 fi
 
 exec "$SNAP/run.sh" /usr/bin/gnome-shell "$@"
