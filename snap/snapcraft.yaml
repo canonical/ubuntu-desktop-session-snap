@@ -201,6 +201,11 @@ layout:
   # The default IBus component registry starts this GTK extension helper.
   /usr/libexec/ibus-extension-gtk3:
     bind-file: $SNAP/gnome/usr/libexec/ibus-extension-gtk3
+  # The default xkb engine's simple.xml component execs this helper at its
+  # compiled-in path. Without the bind `ibus engine xkb:us::eng` hangs,
+  # GNOME Shell's _setEngine times out and the session has no global engine.
+  /usr/libexec/ibus-engine-simple:
+    bind-file: $SNAP/gnome/usr/libexec/ibus-engine-simple
   # ibus-dconf uses this profile to select the session's IBus dconf database.
   /etc/dconf/profile/ibus:
     bind-file: $SNAP/gnome/etc/dconf/profile/ibus

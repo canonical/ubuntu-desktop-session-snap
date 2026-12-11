@@ -35,4 +35,12 @@ launcher_plugs=$(awk '/^  ubuntu-desktop-session:/{f=1; next} f && /^  [a-z]/{f=
 grep -qE "^[[:space:]]+- gnome-46-2404\$" <<<"$launcher_plugs" ||
 	fail "the ubuntu-desktop-session launcher must reference the gnome-46-2404 plug"
 
-printf 'PASS: snapcraft wires one IBus daemon with real-home paths and the GTK content plug\n'
+# The default xkb engine's simple.xml component execs this helper at its
+# compiled-in path; without the bind `ibus engine xkb:us::eng` hangs and the
+# session has no global engine.
+grep -Fxq '  /usr/libexec/ibus-engine-simple:' "$YAML" ||
+	fail "the /usr/libexec/ibus-engine-simple layout is missing"
+grep -Fxq '    bind-file: $SNAP/gnome/usr/libexec/ibus-engine-simple' "$YAML" ||
+	fail "the ibus-engine-simple layout must bind the gnome content helper"
+
+printf 'PASS: snapcraft wires one IBus daemon with real-home paths, the default engine and the GTK content plug\n'
