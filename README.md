@@ -116,6 +116,16 @@ the extension loads when the seed lands. The seed is one-shot per user:
 an explicit "off" in the Extensions app, or an entry in
 `org.gnome.shell disabled-extensions`, is left alone.
 
+The extension talks to the myna snap's dictation daemon
+(`com.canonical.Myna.Dictation`) from inside the shell's own profile:
+`RegisterClient`/`UnregisterClient`, the state and level properties and
+their change signals. The `dbus-myna-dictation-client` plug is that
+client edge; the image gadget connects it to `myna:dictation`. snapd only
+generates the dbus rules when the plug and the slot carry the same name,
+so the plug is named after the daemon. Without the connection the
+extension still loads and starts the renderer, but every call to the
+daemon is AppArmor-denied (found in a live session).
+
 ## Notification policy for the desktop slot
 
 The `desktop` slot is the app-provided slot snapped desktop clients
