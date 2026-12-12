@@ -98,6 +98,23 @@ grep -qx "    name: com.canonical.Myna.Dictation" <<<"$plug" ||
 grep -qE "^[[:space:]]+- dbus-myna-dictation-client$" <<<"$shell_app" ||
 	fail "the gnome-shell app must reference dbus-myna-dictation-client"
 
+# The extension stops a privileged renderer through its quit action: a
+# dbus plug for com.canonical.Myna.Hud referenced by the shell app. The image
+# gadget connects it to myna:hud; snapd only generates the rules when the
+# plug and the slot carry the same name.
+hudplug=$(awk '
+	/^  dbus-myna-hud-client:/ { in_entry = 1; next }
+	in_entry && /^  [^[:space:]]/ { exit }
+	in_entry { print }
+' "$YAML")
+[ -n "$hudplug" ] || fail "the dbus-myna-hud-client plug is missing"
+grep -qx "    interface: dbus" <<<"$hudplug" ||
+	fail "the renderer quit edge must be a dbus plug"
+grep -qx "    name: com.canonical.Myna.Hud" <<<"$hudplug" ||
+	fail "the renderer quit plug must name com.canonical.Myna.Hud"
+grep -qE "^[[:space:]]+- dbus-myna-hud-client$" <<<"$shell_app" ||
+	fail "the gnome-shell app must reference dbus-myna-hud-client"
+
 # The normal Ubuntu session (--mode=ubuntu) must run the seeder before
 # the shell starts; the greeter and the wizard must not.
 grep -q 'seed-myna-shell-extension.sh' "$RUN_SHELL" ||

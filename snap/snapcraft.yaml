@@ -670,6 +670,9 @@ apps:
       # The myna-shell extension's client edge to the myna snap's
       # dictation daemon (RegisterClient/UnregisterClient + properties).
       - dbus-myna-dictation-client
+      # The client edge the extension uses to stop a privileged renderer:
+      # org.gtk.Actions.Activate("quit") on com.canonical.Myna.Hud.
+      - dbus-myna-hud-client
       # The Shell is the session's polkit authentication agent
       # (js/ui/components/polkitAgent.js registers with polkitd when the
       # user session starts). Without this plug the shell's profile has no
@@ -1447,6 +1450,16 @@ plugs:
     interface: dbus
     bus: session
     name: com.canonical.Myna.Dictation
+  # The myna-shell extension stops a renderer snapd started by activating
+  # the renderer's quit action (org.gtk.Actions on com.canonical.Myna.Hud):
+  # the confined shell cannot signal the process across snap labels. A dbus
+  # plug is the client edge; the image gadget connects it to myna:hud.
+  # snapd only generates the rules when the plug and the slot carry the
+  # same name.
+  dbus-myna-hud-client:
+    interface: dbus
+    bus: session
+    name: com.canonical.Myna.Hud
   dbus-gnome-mutter-screencast-client:
     interface: dbus
     bus: session
@@ -2154,7 +2167,7 @@ parts:
     plugin: nil
     source: https://github.com/canonical/myna.git
     source-type: git
-    source-commit: 9fb19d62ed0b504bb77ffe03ea613ed3a777a903
+    source-commit: dcae2a1e87a31d1e202c2ec5dc754e2883ba8f4a
     source-depth: 1
     build-packages:
       - libglib2.0-bin
