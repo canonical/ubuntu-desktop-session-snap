@@ -628,6 +628,10 @@ apps:
       - dbus-freedesktop-a11y-manager
       - dbus-canonical-shell-permissionprompting
       - dbus-freedesktop-notifications
+      # The myna-shell extension owns this name while a privileged
+      # renderer runs; the renderer watches it and exits when it vanishes.
+      # The slot gives the shell's profile the bind rule.
+      - dbus-myna-hud-host
     plugs:
       # AT-SPI client grants (bus=accessibility rules, /run/user/*/at-spi/
       # bus*, org.a11y.Bus.GetAddress): gnome-shell links libatk-bridge
@@ -1447,6 +1451,17 @@ plugs:
     interface: dbus
     bus: session
     name: com.canonical.Myna.Dictation
+  # The renderer's host lifetime name. The shell owns it (on a private
+  # connection created before a privileged launch) while the renderer runs;
+  # the HUD watches it and exits when the connection closes, which is the
+  # only cooperative shutdown a confined shell can give a process snapd
+  # owns. No client connection is needed: the HUD only watches the bus's
+  # NameOwnerChanged, and the slot's permanent rules give the shell the
+  # bind.
+  dbus-myna-hud-host:
+    interface: dbus
+    bus: session
+    name: com.canonical.Myna.HudHost
   dbus-gnome-mutter-screencast-client:
     interface: dbus
     bus: session
@@ -2154,7 +2169,7 @@ parts:
     plugin: nil
     source: https://github.com/canonical/myna.git
     source-type: git
-    source-commit: 9fb19d62ed0b504bb77ffe03ea613ed3a777a903
+    source-commit: 318c9f6b91c533b7b3ba2a001b3645ba019e4076
     source-depth: 1
     build-packages:
       - libglib2.0-bin

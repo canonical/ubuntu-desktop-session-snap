@@ -138,6 +138,15 @@ app id (`myna_hud`) at `window-created`, so the DOCK typing still happens
 before the first map. The image must build the myna snap from a myna
 commit that ships that entry (PR canonical/myna#126).
 
+A renderer snapd started is snapd's process, and a confined shell cannot
+signal it across snap labels. The `dbus-myna-hud-host` slot gives the
+shell the bind for `com.canonical.Myna.HudHost`, which it owns on a
+private connection created before each launch; the HUD watches the name
+and exits when the connection closes (extension disabled, shell gone),
+and `disable()` waits for `com.canonical.Myna.Hud` to vanish. A manual
+`snap run myna.hud` carries no `INVOCATION_ID` and keeps working with no
+host name.
+
 ## Notification policy for the desktop slot
 
 The `desktop` slot is the app-provided slot snapped desktop clients

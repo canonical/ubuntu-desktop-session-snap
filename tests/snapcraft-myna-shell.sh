@@ -98,6 +98,23 @@ grep -qx "    name: com.canonical.Myna.Dictation" <<<"$plug" ||
 grep -qE "^[[:space:]]+- dbus-myna-dictation-client$" <<<"$shell_app" ||
 	fail "the gnome-shell app must reference dbus-myna-dictation-client"
 
+# The renderer's lifetime: the shell owns com.canonical.Myna.HudHost while a
+# privileged renderer runs, and the HUD exits when the name vanishes. The
+# slot must be declared and referenced by the shell app (the bind lands in
+# the shell's profile), or disabling the extension cannot stop the HUD.
+slot=$(awk '
+	/^  dbus-myna-hud-host:/ { in_entry = 1; next }
+	in_entry && /^  [^[:space:]]/ { exit }
+	in_entry { print }
+' "$YAML")
+[ -n "$slot" ] || fail "the dbus-myna-hud-host slot is missing"
+grep -qx "    interface: dbus" <<<"$slot" ||
+	fail "the renderer lifetime slot must be a dbus slot"
+grep -qx "    name: com.canonical.Myna.HudHost" <<<"$slot" ||
+	fail "the renderer lifetime slot must own com.canonical.Myna.HudHost"
+grep -qE "^[[:space:]]+- dbus-myna-hud-host$" <<<"$shell_app" ||
+	fail "the gnome-shell app must reference dbus-myna-hud-host"
+
 # The normal Ubuntu session (--mode=ubuntu) must run the seeder before
 # the shell starts; the greeter and the wizard must not.
 grep -q 'seed-myna-shell-extension.sh' "$RUN_SHELL" ||
