@@ -35,6 +35,7 @@ get)
 		cat "$GS_ENABLED" 2>/dev/null || echo "@as []"
 		;;
 	disabled-extensions)
+		[ "${GS_FAIL_DISABLED_READ:-0}" = 1 ] && exit 1
 		cat "$GS_DISABLED" 2>/dev/null || echo "@as []"
 		;;
 	*) echo "@as []" ;;
@@ -54,7 +55,7 @@ esac
 EOF
 chmod +x "$tmp/bin/gsettings"
 
-# run <enabled> <disabled> [fail-set] [marker]
+# run <enabled> <disabled> [fail-set] [marker] [fail-disabled-read]
 run() {
 	rm -rf "$tmp/state" "$tmp/common"
 	mkdir -p "$tmp/state" "$tmp/common"
@@ -70,6 +71,7 @@ run() {
 		GS_ENABLED="$tmp/enabled" \
 		GS_DISABLED="$tmp/disabled" \
 		GS_FAIL_SET="${3:-0}" \
+		GS_FAIL_DISABLED_READ="${5:-0}" \
 		XDG_STATE_HOME="$tmp/state" \
 		SNAP_USER_COMMON="$tmp/common" \
 		"$SEED" >"$tmp/out" 2>&1
@@ -111,4 +113,15 @@ grep -qF "could not persist" "$tmp/out" ||
 	fail "a failed read-back must be logged"
 [ ! -e "$marker" ] || fail "a failed seed must not write the marker"
 
-printf 'PASS: the myna-shell seeder enables the uuid once, keeps user choices and survives a failed dconf commit\n'
+# 7. A failed disabled-extensions read fails CLOSED: without the opt-out
+#    list, a user's "off" cannot be distinguished from a missing read, so
+#    the extension stays disabled (and no marker records a seed that did
+#    not happen).
+run '@as []' '@as []' 0 0 1
+grep -qF "cannot read org.gnome.shell disabled-extensions" "$tmp/out" ||
+	fail "a failed disabled-extensions read must be logged"
+! grep -q "^set " "$tmp/log" ||
+	fail "a failed disabled-extensions read must not enable the extension"
+[ ! -e "$marker" ] || fail "a failed disabled-extensions read must not write the marker"
+
+printf 'PASS: the myna-shell seeder enables the uuid once, keeps user choices, fails closed and survives a failed dconf commit\n'

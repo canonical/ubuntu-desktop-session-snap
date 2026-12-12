@@ -138,6 +138,14 @@ app id (`myna_hud`) at `window-created`, so the DOCK typing still happens
 before the first map. The image must build the myna snap from a myna
 commit that ships that entry (PR canonical/myna#126).
 
+A renderer snapd started is snapd's process, and a confined shell cannot
+signal it across snap labels. The renderer exposes a `quit` action on its
+`GtkApplication`, and the `dbus-myna-hud-client` plug is the client edge
+the extension uses to activate it (`org.gtk.Actions` on
+`com.canonical.Myna.Hud`); the image gadget connects it to `myna:hud`.
+`disable()` activates the action and waits for `com.canonical.Myna.Hud` to
+vanish, so the user's "off" stops the HUD even though snapd owns it.
+
 ## Notification policy for the desktop slot
 
 The `desktop` slot is the app-provided slot snapped desktop clients

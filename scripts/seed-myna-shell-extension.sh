@@ -86,7 +86,13 @@ if [ -e "$marker" ]; then
 	exit 0
 fi
 
-disabled=$(gs get "$schema" disabled-extensions 2>/dev/null) || disabled=
+disabled=$(gs get "$schema" disabled-extensions 2>/dev/null) || {
+	# Fail closed: without the opt-out list a user's "off" cannot be
+	# distinguished from a missing read, so leave the extension disabled
+	# and retry at the next login (no marker is written).
+	log "cannot read $schema disabled-extensions; extension left disabled"
+	exit 0
+}
 case "$disabled" in
 *"'$uuid'"*)
 	log "extension is listed in disabled-extensions; leaving it disabled"
