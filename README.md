@@ -115,3 +115,25 @@ session's own dconf store (the snap-private one; the host's
 the extension loads when the seed lands. The seed is one-shot per user:
 an explicit "off" in the Extensions app, or an entry in
 `org.gnome.shell disabled-extensions`, is left alone.
+
+## Notification policy for the desktop slot
+
+The `desktop` slot is the app-provided slot snapped desktop clients
+(Myna, snap-store, ...) connect to; on Core the implicit core slot is an
+empty stub that provides no session services. Notification traffic is
+the one pair of rules in snapd's desktop interface that is still
+hardcoded to `peer=(label="{plasmashell,unconfined}")` on the connected
+plug side and `peer=(label=unconfined)` on the permanent slot side
+(`interfaces/builtin/desktop.go`), instead of the
+`###SLOT_SECURITY_TAGS###` / `###PLUG_SECURITY_TAGS###` label
+expressions every neighbouring rule in those snippets uses. A confined
+notification server - this snap's `gnome-shell-notifications` app, and
+the `gnome-shell` app in the greeter/wizard sessions - is therefore
+denied the receive, and the confined client is denied the send (verified
+live: `label="snap.myna.myna"` <-> `label=
+"snap.ubuntu-desktop-session.gnome-shell-notifications"`). No slot
+attribute or snapcraft policy can widen either rule: the client-side
+rule is generated from the interface, not from this snap. The fix
+belongs in snapd's desktop interface; the comment on the slot records
+the exact change.
+
