@@ -2091,3 +2091,48 @@ parts:
       - base-files
     stage:
       - usr/share/pixmaps/ubuntu-logo-text-dark.svg
+
+  # The myna-shell GNOME Shell extension. Myna's dictation HUD is a GTK
+  # window: without a shell host it takes focus, and the daemon
+  # suppresses the transcript while the HUD is focused. Mutter has no
+  # wlr-layer-shell, so the HUD has to be adopted by the shell as a
+  # focus-safe overlay - which is exactly what this extension does.
+  #
+  # The myna snap does not carry the extension (gnome-shell only loads
+  # extensions from its own data dirs, which a confined app cannot
+  # write), and the extension must not be shipped here as a binary blob:
+  # it is built from source at a pinned canonical/myna commit. Bump the
+  # pin deliberately and re-run the host tests (the extension is the
+  # shell side of the HUD contract).
+  myna-shell:
+    plugin: nil
+    source: https://github.com/canonical/myna.git
+    source-type: git
+    source-commit: 70ace78183fc212f858962e4c4e39d6b125ab4c4
+    source-depth: 1
+    build-packages:
+      - libglib2.0-bin
+    override-build: |
+      src="$CRAFT_PART_SRC/extensions/myna-shell"
+      # The directory name IS the uuid gnome-shell keys the extension
+      # on; take it from metadata.json and fail the build if it drifts
+      # from the uuid scripts/seed-myna-shell-extension.sh enables.
+      uuid=$(sed -n 's/^[[:space:]]*"uuid":[[:space:]]*"\([^"]*\)".*/\1/p' \
+        "$src/metadata.json")
+      if [ "$uuid" != "myna-shell@canonical.com" ]; then
+        echo "unexpected myna-shell uuid: '$uuid'" >&2
+        exit 1
+      fi
+      ext="$CRAFT_PART_INSTALL/usr/share/gnome-shell/extensions/$uuid"
+      install -d "$ext"
+      # gnome-shell 45+ loads an extension's settings from
+      # <extension>/schemas/gschemas.compiled. The extension ships none
+      # today; compile them if a future pin adds any, so a schema can
+      # never reach the snap uncompiled.
+      if [ -d "$src/schemas" ] && ls "$src"/schemas/*.gschema.xml >/dev/null 2>&1; then
+        install -d "$ext/schemas"
+        glib-compile-schemas --strict --targetdir "$ext/schemas" "$src/schemas"
+      fi
+      cp "$src"/*.js "$src/metadata.json" "$ext/"
+    prime:
+      - usr/share/gnome-shell/extensions/myna-shell@canonical.com

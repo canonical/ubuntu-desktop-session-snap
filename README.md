@@ -91,3 +91,27 @@ profile. The `gnome-session-service` app uses only the broker API for
 environment updates. Other session apps retain the shared interface for its
 existing session AppArmor rules, but receive neither systemd Manager methods
 nor shared-environment write permission.
+
+## Myna dictation HUD extension
+
+The session ships the `myna-shell@canonical.com` GNOME Shell extension,
+built from source at a pinned commit of canonical/myna (the `myna-shell`
+part in `snap/snapcraft.yaml`). Myna's dictation HUD is a GTK window:
+without a shell host it takes focus, and the daemon suppresses the
+transcript while the HUD is focused. Mutter has no wlr-layer-shell, so
+the HUD is adopted by the shell as a focus-safe overlay instead.
+
+The extension is installed in
+`$SNAP/usr/share/gnome-shell/extensions/myna-shell@canonical.com`, which
+is on the shell's `XDG_DATA_DIRS` (`$SNAP/usr/share`). Installing it is
+not enough: GNOME Shell only loads a non-session-mode extension whose
+uuid is in `org.gnome.shell enabled-extensions`, and the Ubuntu session
+mode in the content snap (`modes/ubuntu.json`) cannot be extended from
+here because the shell reads it from the read-only content mount.
+`seed-myna-shell-extension.sh`, started detached by `run-gnome-shell.sh`
+for `--mode=ubuntu` at login, merges the uuid into that key in the
+session's own dconf store (the snap-private one; the host's
+`~/.config/dconf` is a different store) - the shell watches the key, so
+the extension loads when the seed lands. The seed is one-shot per user:
+an explicit "off" in the Extensions app, or an entry in
+`org.gnome.shell disabled-extensions`, is left alone.
