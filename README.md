@@ -91,3 +91,94 @@ profile. The `gnome-session-service` app uses only the broker API for
 environment updates. Other session apps retain the shared interface for its
 existing session AppArmor rules, but receive neither systemd Manager methods
 nor shared-environment write permission.
+
+## Myna dictation HUD extension
+
+The session ships the `myna-shell@canonical.com` GNOME Shell extension,
+built from source at a pinned commit of canonical/myna (the `myna-shell`
+part in `snap/snapcraft.yaml`). Myna's dictation HUD is a GTK window:
+without a shell host it takes focus, and the daemon suppresses the
+transcript while the HUD is focused. Mutter has no wlr-layer-shell, so
+the HUD is adopted by the shell as a focus-safe overlay instead.
+
+The extension is installed in
+`$SNAP/usr/share/gnome-shell/extensions/myna-shell@canonical.com`, which
+is on the shell's `XDG_DATA_DIRS` (`$SNAP/usr/share`). Installing it is
+not enough: GNOME Shell only loads a non-session-mode extension whose
+uuid is in `org.gnome.shell enabled-extensions`, and the Ubuntu session
+mode in the content snap (`modes/ubuntu.json`) cannot be extended from
+here because the shell reads it from the read-only content mount.
+`seed-myna-shell-extension.sh`, started detached by `run-gnome-shell.sh`
+for `--mode=ubuntu` at login, merges the uuid into that key in the
+session's own dconf store (the snap-private one; the host's
+`~/.config/dconf` is a different store) - the shell watches the key, so
+the extension loads when the seed lands. The seed is one-shot per user:
+an explicit "off" in the Extensions app, or an entry in
+`org.gnome.shell disabled-extensions`, is left alone.
+
+The extension talks to the myna snap's dictation daemon
+(`com.canonical.Myna.Dictation`) from inside the shell's own profile:
+`RegisterClient`/`UnregisterClient`, the state and level properties and
+their change signals. The `dbus-myna-dictation-client` plug is that
+client edge; the image gadget connects it to `myna:dictation`. snapd only
+generates the dbus rules when the plug and the slot carry the same name,
+so the plug is named after the daemon. Without the connection the
+extension still loads and starts the renderer, but every call to the
+daemon is AppArmor-denied (found in a live session).
+
+Starting the renderer is itself a confinement problem. The shell is a
+snap app, so the extension's `snap run myna.hud` dies in snap-confine:
+the seccomp filter the confined caller inherited is carried across exec
+and `setns(CLONE_NEWNS)` is not in it ("cannot join mount namespace of
+pid 1"). The pinned extension detects the confined shell and asks snapd's
+user-session privileged desktop launcher to start the myna snap's hidden
+renderer entry (`myna_hud.desktop`, from the myna snap's
+`snap/gui/hud.desktop`) instead, then adopts the window by its sandboxed
+app id (`myna_hud`) at `window-created`, so the DOCK typing still happens
+before the first map. The image must build the myna snap from a myna
+commit that ships that entry (PR canonical/myna#126).
+
+A renderer snapd started is snapd's process, and a confined shell cannot
+signal it across snap labels. The `dbus-myna-hud-host` slot gives the
+shell the bind for `com.canonical.Myna.HudHost`, which it owns on a
+private connection created before each launch; the HUD watches the name
+and exits when the connection closes (extension disabled, shell gone),
+and `disable()` waits for `com.canonical.Myna.Hud` to vanish. A manual
+`snap run myna.hud` carries no `INVOCATION_ID` and keeps working with no
+host name.
+
+## Notification policy for the desktop slot
+
+The `desktop` slot is the app-provided slot snapped desktop clients
+(Myna, snap-store, ...) connect to; on Core the implicit core slot is an
+empty stub that provides no session services. Notification traffic is
+the one pair of rules in snapd's desktop interface that is still
+hardcoded to `peer=(label="{plasmashell,unconfined}")` on the connected
+plug side and `peer=(label=unconfined)` on the permanent slot side
+(`interfaces/builtin/desktop.go`), instead of the
+`###SLOT_SECURITY_TAGS###` / `###PLUG_SECURITY_TAGS###` label
+expressions every neighbouring rule in those snippets uses. A confined
+notification server - this snap's `gnome-shell-notifications` app, and
+the `gnome-shell` app in the greeter/wizard sessions - is therefore
+denied the receive, and the confined client is denied the send (verified
+live: `label="snap.myna.myna"` <-> `label=
+"snap.ubuntu-desktop-session.gnome-shell-notifications"`). No slot
+attribute or snapcraft policy can widen either rule: the client-side
+rule is generated from the interface, not from this snap. The fix
+belongs in snapd's desktop interface; the comment on the slot records
+the exact change.
+
+## Polkit authentication agent
+
+The Shell is the session's GUI polkit authentication agent: GNOME Shell's
+`js/ui/components/polkitAgent.js` registers with polkitd when the user
+session starts, and the `polkit-agent` interface supplies the rules
+(`RegisterAuthenticationAgent`, the `AuthenticationAgent` callbacks, the
+accounts-daemon lookups and the setuid helper in its subprofile). The
+session snap declared the `polkit-agent` plug but referenced it only from
+`gnome-control-center`, so the shell's profile had no PolicyKit rules:
+`RegisterAuthenticationAgent` was AppArmor-denied ("Failed to register
+AuthenticationAgent") and `auth_admin` actions had no GUI agent - the
+prompt had to be served with `pkttyagent` over SSH. The `gnome-shell` app
+now references the plug too; the image gadget already connects the
+snap-level plug to the implicit `:polkit-agent` slot.

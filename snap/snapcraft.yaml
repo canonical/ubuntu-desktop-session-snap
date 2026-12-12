@@ -628,6 +628,10 @@ apps:
       - dbus-freedesktop-a11y-manager
       - dbus-canonical-shell-permissionprompting
       - dbus-freedesktop-notifications
+      # The myna-shell extension owns this name while a privileged
+      # renderer runs; the renderer watches it and exits when it vanishes.
+      # The slot gives the shell's profile the bind rule.
+      - dbus-myna-hud-host
     plugs:
       # AT-SPI client grants (bus=accessibility rules, /run/user/*/at-spi/
       # bus*, org.a11y.Bus.GetAddress): gnome-shell links libatk-bridge
@@ -667,6 +671,19 @@ apps:
       - dbus-portal-desktop
       - dbus-portal-permission-store
       - pipewire
+      # The myna-shell extension's client edge to the myna snap's
+      # dictation daemon (RegisterClient/UnregisterClient + properties).
+      - dbus-myna-dictation-client
+      # The Shell is the session's polkit authentication agent
+      # (js/ui/components/polkitAgent.js registers with polkitd when the
+      # user session starts). Without this plug the shell's profile has no
+      # org.freedesktop.PolicyKit1 rules, RegisterAuthenticationAgent is
+      # AppArmor-denied ("Failed to register AuthenticationAgent") and an
+      # auth_admin action has no GUI agent to show its dialog - the
+      # g-c-c-only reference left the shell without the interface. The
+      # image gadget already connects the snap-level plug; this is the
+      # app-level reference that puts the rules in the shell's profile.
+      - polkit-agent
       # dconf client access (ca.desrt.dconf) plus the literal plug name
       # GLib's sandbox probe looks for to select the dconf GSettings
       # backend - see the plug and GIO_EXTRA_MODULES comments above.
@@ -1422,6 +1439,29 @@ plugs:
     interface: dbus
     bus: session
     name: org.gnome.Shell
+  # The myna-shell extension runs inside the shell's own profile and talks
+  # to the myna snap's dictation daemon (RegisterClient/UnregisterClient,
+  # the state/level properties and their PropertiesChanged signals). A
+  # dbus plug is the client edge; the image gadget connects it to
+  # myna:dictation. snapd only generates the rules when the plug and the
+  # slot carry the same name, so this must be the daemon's well-known
+  # name. Without the connection the extension still loads and spawns the
+  # renderer, but every call to the daemon is AppArmor-denied.
+  dbus-myna-dictation-client:
+    interface: dbus
+    bus: session
+    name: com.canonical.Myna.Dictation
+  # The renderer's host lifetime name. The shell owns it (on a private
+  # connection created before a privileged launch) while the renderer runs;
+  # the HUD watches it and exits when the connection closes, which is the
+  # only cooperative shutdown a confined shell can give a process snapd
+  # owns. No client connection is needed: the HUD only watches the bus's
+  # NameOwnerChanged, and the slot's permanent rules give the shell the
+  # bind.
+  dbus-myna-hud-host:
+    interface: dbus
+    bus: session
+    name: com.canonical.Myna.HudHost
   dbus-gnome-mutter-screencast-client:
     interface: dbus
     bus: session
@@ -1591,6 +1631,27 @@ slots:
         - $SNAP_COMMON/vpn-creds
   desktop:
     interface: desktop
+    # The slot every snapped desktop client connects to (on Core the
+    # implicit core slot is an empty stub: it provides no session
+    # services). App-provided desktop slots are what the interface was
+    # extended for, but notification traffic is the one pair of rules in
+    # snapd's desktop interface that is still hardcoded to
+    # peer=(label="{plasmashell,unconfined}") on the plug side and
+    # peer=(label=unconfined) on the permanent-slot side
+    # (interfaces/builtin/desktop.go, desktopConnectedPlugAppArmor's
+    # "# notifications" block and desktopPermanentSlotAppArmor's "Able
+    # to provide notifications" block), instead of the
+    # ###SLOT_SECURITY_TAGS### / ###PLUG_SECURITY_TAGS### expressions
+    # every neighbouring rule uses. A confined notification server -
+    # this snap's gnome-shell-notifications app, and the gnome-shell app
+    # in the greeter/wizard sessions - is therefore denied the receive,
+    # and the confined client is denied the send (verified live:
+    # label="snap.myna.myna" <-> label=
+    # "snap.ubuntu-desktop-session.gnome-shell-notifications"). No slot
+    # attribute or snapcraft policy can widen either rule: the client's
+    # rule is generated from the interface, not from this snap. The fix
+    # belongs in snapd (add the slot/plug label expressions to those two
+    # blocks); see the README's notification-policy note.
   # The compositor sockets, exported to snapped clients (e.g. a HUD).
   # gnome-shell (mutter) creates the Wayland socket at
   # /run/user/<uid>/snap.ubuntu-desktop-session/wayland-0; the wayland
@@ -2091,3 +2152,48 @@ parts:
       - base-files
     stage:
       - usr/share/pixmaps/ubuntu-logo-text-dark.svg
+
+  # The myna-shell GNOME Shell extension. Myna's dictation HUD is a GTK
+  # window: without a shell host it takes focus, and the daemon
+  # suppresses the transcript while the HUD is focused. Mutter has no
+  # wlr-layer-shell, so the HUD has to be adopted by the shell as a
+  # focus-safe overlay - which is exactly what this extension does.
+  #
+  # The myna snap does not carry the extension (gnome-shell only loads
+  # extensions from its own data dirs, which a confined app cannot
+  # write), and the extension must not be shipped here as a binary blob:
+  # it is built from source at a pinned canonical/myna commit. Bump the
+  # pin deliberately and re-run the host tests (the extension is the
+  # shell side of the HUD contract).
+  myna-shell:
+    plugin: nil
+    source: https://github.com/canonical/myna.git
+    source-type: git
+    source-commit: 318c9f6b91c533b7b3ba2a001b3645ba019e4076
+    source-depth: 1
+    build-packages:
+      - libglib2.0-bin
+    override-build: |
+      src="$CRAFT_PART_SRC/extensions/myna-shell"
+      # The directory name IS the uuid gnome-shell keys the extension
+      # on; take it from metadata.json and fail the build if it drifts
+      # from the uuid scripts/seed-myna-shell-extension.sh enables.
+      uuid=$(sed -n 's/^[[:space:]]*"uuid":[[:space:]]*"\([^"]*\)".*/\1/p' \
+        "$src/metadata.json")
+      if [ "$uuid" != "myna-shell@canonical.com" ]; then
+        echo "unexpected myna-shell uuid: '$uuid'" >&2
+        exit 1
+      fi
+      ext="$CRAFT_PART_INSTALL/usr/share/gnome-shell/extensions/$uuid"
+      install -d "$ext"
+      # gnome-shell 45+ loads an extension's settings from
+      # <extension>/schemas/gschemas.compiled. The extension ships none
+      # today; compile them if a future pin adds any, so a schema can
+      # never reach the snap uncompiled.
+      if [ -d "$src/schemas" ] && ls "$src"/schemas/*.gschema.xml >/dev/null 2>&1; then
+        install -d "$ext/schemas"
+        glib-compile-schemas --strict --targetdir "$ext/schemas" "$src/schemas"
+      fi
+      cp "$src"/*.js "$src/metadata.json" "$ext/"
+    prime:
+      - usr/share/gnome-shell/extensions/myna-shell@canonical.com

@@ -27,7 +27,10 @@ jobs:
           tests/ibus-env-scope.sh \
           tests/ibus-portal-address.sh \
           tests/snapcraft-ibus-wiring.sh \
-          tests/snapcraft-compositor-slots.sh
+          tests/snapcraft-compositor-slots.sh \
+          tests/snapcraft-myna-shell.sh \
+          tests/seed-myna-shell-extension.sh \
+          tests/snapcraft-polkit-agent.sh
         do
           echo "### $test"
           bash "$test"
@@ -76,7 +79,10 @@ jobs:
           tests/ibus-env-scope.sh \
           tests/ibus-portal-address.sh \
           tests/snapcraft-ibus-wiring.sh \
-          tests/snapcraft-compositor-slots.sh
+          tests/snapcraft-compositor-slots.sh \
+          tests/snapcraft-myna-shell.sh \
+          tests/seed-myna-shell-extension.sh \
+          tests/snapcraft-polkit-agent.sh
         do
           echo "### $test"
           bash "$test"

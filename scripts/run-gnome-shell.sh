@@ -29,4 +29,14 @@ if [ "$greeter" = false ] && {
 	export PATH="$SNAP/ibus-bin:$PATH"
 fi
 
+if [ "$normal_user" = true ]; then
+	# Enable the myna-shell extension by default. The uuid has to be in
+	# the session's dconf store, and that store is the snap-private one
+	# (see the script), so the seed runs here, inside the shell's own
+	# environment. Detached: a dead dconf-service must not delay the
+	# shell, and GNOME Shell enables the extension when the key changes
+	# (the extension manager watches enabled-extensions live).
+	"$SNAP/seed-myna-shell-extension.sh" &
+fi
+
 exec "$SNAP/run.sh" /usr/bin/gnome-shell "$@"
