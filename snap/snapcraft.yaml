@@ -670,6 +670,16 @@ apps:
       # The myna-shell extension's client edge to the myna snap's
       # dictation daemon (RegisterClient/UnregisterClient + properties).
       - dbus-myna-dictation-client
+      # The Shell is the session's polkit authentication agent
+      # (js/ui/components/polkitAgent.js registers with polkitd when the
+      # user session starts). Without this plug the shell's profile has no
+      # org.freedesktop.PolicyKit1 rules, RegisterAuthenticationAgent is
+      # AppArmor-denied ("Failed to register AuthenticationAgent") and an
+      # auth_admin action has no GUI agent to show its dialog - the
+      # g-c-c-only reference left the shell without the interface. The
+      # image gadget already connects the snap-level plug; this is the
+      # app-level reference that puts the rules in the shell's profile.
+      - polkit-agent
       # dconf client access (ca.desrt.dconf) plus the literal plug name
       # GLib's sandbox probe looks for to select the dconf GSettings
       # backend - see the plug and GIO_EXTRA_MODULES comments above.
@@ -2144,7 +2154,7 @@ parts:
     plugin: nil
     source: https://github.com/canonical/myna.git
     source-type: git
-    source-commit: 70ace78183fc212f858962e4c4e39d6b125ab4c4
+    source-commit: 9fb19d62ed0b504bb77ffe03ea613ed3a777a903
     source-depth: 1
     build-packages:
       - libglib2.0-bin
