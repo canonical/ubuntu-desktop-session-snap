@@ -126,6 +126,18 @@ so the plug is named after the daemon. Without the connection the
 extension still loads and starts the renderer, but every call to the
 daemon is AppArmor-denied (found in a live session).
 
+Starting the renderer is itself a confinement problem. The shell is a
+snap app, so the extension's `snap run myna.hud` dies in snap-confine:
+the seccomp filter the confined caller inherited is carried across exec
+and `setns(CLONE_NEWNS)` is not in it ("cannot join mount namespace of
+pid 1"). The pinned extension detects the confined shell and asks snapd's
+user-session privileged desktop launcher to start the myna snap's hidden
+renderer entry (`myna_hud.desktop`, from the myna snap's
+`snap/gui/hud.desktop`) instead, then adopts the window by its sandboxed
+app id (`myna_hud`) at `window-created`, so the DOCK typing still happens
+before the first map. The image must build the myna snap from a myna
+commit that ships that entry (PR canonical/myna#126).
+
 ## Notification policy for the desktop slot
 
 The `desktop` slot is the app-provided slot snapped desktop clients
@@ -147,3 +159,17 @@ rule is generated from the interface, not from this snap. The fix
 belongs in snapd's desktop interface; the comment on the slot records
 the exact change.
 
+## Polkit authentication agent
+
+The Shell is the session's GUI polkit authentication agent: GNOME Shell's
+`js/ui/components/polkitAgent.js` registers with polkitd when the user
+session starts, and the `polkit-agent` interface supplies the rules
+(`RegisterAuthenticationAgent`, the `AuthenticationAgent` callbacks, the
+accounts-daemon lookups and the setuid helper in its subprofile). The
+session snap declared the `polkit-agent` plug but referenced it only from
+`gnome-control-center`, so the shell's profile had no PolicyKit rules:
+`RegisterAuthenticationAgent` was AppArmor-denied ("Failed to register
+AuthenticationAgent") and `auth_admin` actions had no GUI agent - the
+prompt had to be served with `pkttyagent` over SSH. The `gnome-shell` app
+now references the plug too; the image gadget already connects the
+snap-level plug to the implicit `:polkit-agent` slot.
