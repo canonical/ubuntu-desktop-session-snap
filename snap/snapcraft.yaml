@@ -1591,6 +1591,27 @@ slots:
         - $SNAP_COMMON/vpn-creds
   desktop:
     interface: desktop
+    # The slot every snapped desktop client connects to (on Core the
+    # implicit core slot is an empty stub: it provides no session
+    # services). App-provided desktop slots are what the interface was
+    # extended for, but notification traffic is the one pair of rules in
+    # snapd's desktop interface that is still hardcoded to
+    # peer=(label="{plasmashell,unconfined}") on the plug side and
+    # peer=(label=unconfined) on the permanent-slot side
+    # (interfaces/builtin/desktop.go, desktopConnectedPlugAppArmor's
+    # "# notifications" block and desktopPermanentSlotAppArmor's "Able
+    # to provide notifications" block), instead of the
+    # ###SLOT_SECURITY_TAGS### / ###PLUG_SECURITY_TAGS### expressions
+    # every neighbouring rule uses. A confined notification server -
+    # this snap's gnome-shell-notifications app, and the gnome-shell app
+    # in the greeter/wizard sessions - is therefore denied the receive,
+    # and the confined client is denied the send (verified live:
+    # label="snap.myna.myna" <-> label=
+    # "snap.ubuntu-desktop-session.gnome-shell-notifications"). No slot
+    # attribute or snapcraft policy can widen either rule: the client's
+    # rule is generated from the interface, not from this snap. The fix
+    # belongs in snapd (add the slot/plug label expressions to those two
+    # blocks); see the README's notification-policy note.
   # The compositor sockets, exported to snapped clients (e.g. a HUD).
   # gnome-shell (mutter) creates the Wayland socket at
   # /run/user/<uid>/snap.ubuntu-desktop-session/wayland-0; the wayland
