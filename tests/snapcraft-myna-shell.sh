@@ -82,6 +82,22 @@ shell_app=$(app_entry gnome-shell)
 grep -q 'XDG_DATA_DIRS:.*\$SNAP/usr/share' <<<"$shell_app" ||
 	fail "the gnome-shell app's XDG_DATA_DIRS must include \$SNAP/usr/share"
 
+# The extension's client edge to the myna snap's dictation daemon. snapd
+# only generates the dbus rules when the plug and the slot carry the same
+# name, and the shell app (which runs the extension) must reference it.
+plug=$(awk '
+	/^  dbus-myna-dictation-client:/ { in_entry = 1; next }
+	in_entry && /^  [^[:space:]]/ { exit }
+	in_entry { print }
+' "$YAML")
+[ -n "$plug" ] || fail "the dbus-myna-dictation-client plug is missing"
+grep -qx "    interface: dbus" <<<"$plug" ||
+	fail "the myna dictation client edge must be a dbus plug"
+grep -qx "    name: com.canonical.Myna.Dictation" <<<"$plug" ||
+	fail "the myna dictation plug must name com.canonical.Myna.Dictation"
+grep -qE "^[[:space:]]+- dbus-myna-dictation-client$" <<<"$shell_app" ||
+	fail "the gnome-shell app must reference dbus-myna-dictation-client"
+
 # The normal Ubuntu session (--mode=ubuntu) must run the seeder before
 # the shell starts; the greeter and the wizard must not.
 grep -q 'seed-myna-shell-extension.sh' "$RUN_SHELL" ||

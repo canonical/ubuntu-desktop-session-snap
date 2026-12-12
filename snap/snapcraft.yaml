@@ -667,6 +667,9 @@ apps:
       - dbus-portal-desktop
       - dbus-portal-permission-store
       - pipewire
+      # The myna-shell extension's client edge to the myna snap's
+      # dictation daemon (RegisterClient/UnregisterClient + properties).
+      - dbus-myna-dictation-client
       # dconf client access (ca.desrt.dconf) plus the literal plug name
       # GLib's sandbox probe looks for to select the dconf GSettings
       # backend - see the plug and GIO_EXTRA_MODULES comments above.
@@ -1422,6 +1425,18 @@ plugs:
     interface: dbus
     bus: session
     name: org.gnome.Shell
+  # The myna-shell extension runs inside the shell's own profile and talks
+  # to the myna snap's dictation daemon (RegisterClient/UnregisterClient,
+  # the state/level properties and their PropertiesChanged signals). A
+  # dbus plug is the client edge; the image gadget connects it to
+  # myna:dictation. snapd only generates the rules when the plug and the
+  # slot carry the same name, so this must be the daemon's well-known
+  # name. Without the connection the extension still loads and spawns the
+  # renderer, but every call to the daemon is AppArmor-denied.
+  dbus-myna-dictation-client:
+    interface: dbus
+    bus: session
+    name: com.canonical.Myna.Dictation
   dbus-gnome-mutter-screencast-client:
     interface: dbus
     bus: session
