@@ -9,14 +9,14 @@ set -eu
 # is snap-private and systemd-launched clients (including other snaps) cannot
 # read it, which would make GTK drop all loadable input methods.
 #
-# Publish the IBus address and the pipewire snap's runtime dir. The pipewire
-# socket lives under /run/user/<uid>/snap.pipewire, which snapped clients such
-# as Myna need: they inherit the user-manager environment but their own
-# snap-private XDG_RUNTIME_DIR hides the socket. The session snap's own apps
-# override PIPEWIRE_RUNTIME_DIR per app, so this value is for external snapped
-# clients.
+# Publish the IBus address and the host PipeWire runtime dir. The pipewire
+# snap binds its sockets in /run/user/<uid>/ itself (pipewire-0,
+# pipewire-0-manager, pulse/native), which snapped clients such as Myna need:
+# they inherit the user-manager environment but their own snap-private
+# XDG_RUNTIME_DIR hides the socket. The session snap's own apps override
+# PIPEWIRE_RUNTIME_DIR per app, so this value is for external snapped clients.
 unset_values="'GTK_IM_MODULE','GTK_IM_MODULE_FILE'"
-set_values="'IBUS_ADDRESS_FILE=$SNAP_REAL_HOME/.config/ibus/bus/ubuntu-desktop-session','PIPEWIRE_RUNTIME_DIR=/run/user/$(id -u)/snap.pipewire'"
+set_values="'IBUS_ADDRESS_FILE=$SNAP_REAL_HOME/.config/ibus/bus/ubuntu-desktop-session','PIPEWIRE_RUNTIME_DIR=/run/user/$(id -u)'"
 
 exec gdbus call \
 	--session \
