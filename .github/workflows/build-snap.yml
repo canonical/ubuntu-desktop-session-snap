@@ -30,7 +30,8 @@ jobs:
           tests/snapcraft-compositor-slots.sh \
           tests/snapcraft-myna-shell.sh \
           tests/seed-myna-shell-extension.sh \
-          tests/snapcraft-polkit-agent.sh
+          tests/snapcraft-polkit-agent.sh \
+          tests/snapcraft-portal-desktop.sh
         do
           echo "### $test"
           bash "$test"
@@ -82,7 +83,8 @@ jobs:
           tests/snapcraft-compositor-slots.sh \
           tests/snapcraft-myna-shell.sh \
           tests/seed-myna-shell-extension.sh \
-          tests/snapcraft-polkit-agent.sh
+          tests/snapcraft-polkit-agent.sh \
+          tests/snapcraft-portal-desktop.sh
         do
           echo "### $test"
           bash "$test"

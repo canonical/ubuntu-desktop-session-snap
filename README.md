@@ -28,6 +28,14 @@ images in the user's Pictures directory. The backend waits for Mutter's
 Wayland service channel before starting so it does not initialize in a
 settings-only mode during session startup.
 
+The portal frontend pins `XDG_CURRENT_DESKTOP=ubuntu:GNOME` in its app
+environment. It picks one implementation per interface by matching each
+`.portal` file's `UseIn=` against that value; a client can D-Bus activate
+the frontend before the host session wrapper has published `ubuntu:GNOME`
+to the user manager, and a pre-session value without `gnome` would make it
+fall back to `gtk.portal` (which has no GlobalShortcuts) for the life of
+the process.
+
 The GNOME portal backend connects to Mutter's ScreenCast D-Bus interface to
 create PipeWire-backed screen-capture sessions. The Mutter ScreenCast slot is
 provided by GNOME Shell and connected to the backend's client plug at image

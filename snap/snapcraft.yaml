@@ -1263,6 +1263,18 @@ apps:
       - dbus-portal-secret
     environment:
       PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID/snap.gnome-desktop-runtime
+      # The frontend selects one implementation per interface by matching
+      # the portals' UseIn= against XDG_CURRENT_DESKTOP. The session is
+      # ubuntu:GNOME (run-session.sh), but the portal can be D-Bus
+      # activated by a client (for example the Myna daemon) before the
+      # host session wrapper has published that value to the user manager.
+      # The frontend then sees the pre-session value ("ubuntu"), skips
+      # gnome.portal and gtk.portal (both UseIn=gnome), and locks in
+      # gtk.portal as the last-resort fallback. gtk.portal has no
+      # GlobalShortcuts, so a client's shortcut never binds until the
+      # portal is restarted. Pin the desktop name for this app so its
+      # implementation selection does not depend on activation timing.
+      XDG_CURRENT_DESKTOP: ubuntu:GNOME
   xdg-permission-store:
     command: run.sh /usr/libexec/xdg-permission-store
     daemon: dbus
