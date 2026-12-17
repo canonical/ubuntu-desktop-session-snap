@@ -34,6 +34,7 @@ jobs:
           tests/snapcraft-pipewire-runtime-dir.sh \
           tests/snapcraft-portal-desktop.sh \
           tests/snapcraft-terminal-toolbox.sh \
+          tests/snapcraft-dbus-proxy-receivers.sh \
           tests/snapcraft-admin-console.sh
         do
           echo "### $test"
@@ -90,6 +91,7 @@ jobs:
           tests/snapcraft-pipewire-runtime-dir.sh \
           tests/snapcraft-portal-desktop.sh \
           tests/snapcraft-terminal-toolbox.sh \
+          tests/snapcraft-dbus-proxy-receivers.sh \
           tests/snapcraft-admin-console.sh
         do
           echo "### $test"

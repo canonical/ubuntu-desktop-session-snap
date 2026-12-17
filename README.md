@@ -187,6 +187,21 @@ rule is generated from the interface, not from this snap. The fix
 belongs in snapd's desktop interface; the comment on the slot records
 the exact change.
 
+For the isolated-container filtered D-Bus proxy, the receiving session
+services accept the proxy parent label `snap.distrobox.toolboxd`:
+snapd's dbus slot policy emits receiver rules for the allowlisted
+services (`org.freedesktop.Notifications`, `org.freedesktop.ScreenSaver`,
+`org.gnome.ScreenSaver`, `org.kde.StatusNotifierWatcher`), and the
+desktop slot permanent policy accepts the proxy for the shell's
+notification fallback, StatusNotifierWatcher and ScreenSaver fallback.
+The dbus slots are scoped in `snap/snapcraft.yaml` to their owning apps
+(`gnome-shell-notifications`, `gnome-shell-screensaver`,
+`gsd-screensaver-proxy`, `gnome-shell`) so the receiver rules do not
+land in every app profile. The general confined-desktop-client
+notification gap (for example `snap.myna.myna` to
+`gnome-shell-notifications`) remains open, and the KDE
+`plasma-desktop-session` is not covered by these receiver rules.
+
 ## Polkit authentication agent
 
 The Shell is the session's GUI polkit authentication agent: GNOME Shell's

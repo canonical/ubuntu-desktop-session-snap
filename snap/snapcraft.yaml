@@ -645,6 +645,11 @@ apps:
       - dbus-freedesktop-a11y-manager
       - dbus-canonical-shell-permissionprompting
       - dbus-freedesktop-notifications
+      # The Ubuntu AppIndicators extension in the shell owns the
+      # StatusNotifierWatcher name. Scope the slot here so only the shell
+      # (not every app through an unscoped slot) gets the bind and the
+      # filtered-proxy receiver rules.
+      - dbus-kde-statusnotifier
     plugs:
       # AT-SPI client grants (bus=accessibility rules, /run/user/*/at-spi/
       # bus*, org.a11y.Bus.GetAddress): gnome-shell links libatk-bridge
@@ -960,6 +965,12 @@ apps:
       - network-manager
   gsd-screensaver-proxy:
     command: run.sh /usr/libexec/gsd-screensaver-proxy
+    slots:
+      # freedesktop ScreenSaver calls are forwarded to the GNOME screen
+      # saver; scope both names to this app so only it gets the bind and
+      # filtered-proxy receiver rules.
+      - dbus-freedesktop-screensaver
+      - dbus-gsd-screensaverproxy
     plugs:
       - account-control
       - locale-control
@@ -1845,6 +1856,8 @@ slots:
     interface: dbus
     bus: session
     name: org.gnome.Shell.Notifications
+  # Scoped to gsd-screensaver-proxy (see apps:), which implements the
+  # freedesktop ScreenSaver proxy and forwards to org.gnome.ScreenSaver.
   dbus-freedesktop-screensaver:
     interface: dbus
     bus: session
@@ -1945,6 +1958,7 @@ slots:
     interface: dbus
     bus: session
     name: org.gnome.SettingsDaemon.Rfkill
+  # Scoped to gsd-screensaver-proxy.
   dbus-gsd-screensaverproxy:
     interface: dbus
     bus: session
@@ -2060,6 +2074,7 @@ slots:
     interface: dbus
     bus: session
     name: org.gtk.Settings
+  # Scoped to gnome-shell (Ubuntu AppIndicators extension).
   dbus-kde-statusnotifier:
     interface: dbus
     bus: session
