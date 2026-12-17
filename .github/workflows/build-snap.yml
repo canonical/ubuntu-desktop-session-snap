@@ -32,7 +32,8 @@ jobs:
           tests/seed-myna-shell-extension.sh \
           tests/snapcraft-polkit-agent.sh \
           tests/snapcraft-pipewire-runtime-dir.sh \
-          tests/snapcraft-portal-desktop.sh
+          tests/snapcraft-portal-desktop.sh \
+          tests/snapcraft-terminal-toolbox.sh
         do
           echo "### $test"
           bash "$test"
@@ -86,7 +87,8 @@ jobs:
           tests/seed-myna-shell-extension.sh \
           tests/snapcraft-polkit-agent.sh \
           tests/snapcraft-pipewire-runtime-dir.sh \
-          tests/snapcraft-portal-desktop.sh
+          tests/snapcraft-portal-desktop.sh \
+          tests/snapcraft-terminal-toolbox.sh
         do
           echo "### $test"
           bash "$test"

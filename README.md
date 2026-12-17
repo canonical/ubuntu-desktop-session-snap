@@ -52,7 +52,11 @@ load the required plugins.
 The GNOME Terminal server has the `home` plug for normal user files and a
 narrow `personal-files` permission for Bash startup files and history,
 allowing interactive shells to access their working directory, load the
-user's Bash configuration, and persist command history.
+user's Bash configuration, and persist command history. It also carries the
+`toolbox` plug (connected to `distrobox:toolbox` by the image gadget), which
+lets the GNOME Terminal default profile run `/snap/distrobox/current/bin/toolbox-shell`
+in the ubuntu container. Explicit commands such as
+`gnome-terminal -- /usr/bin/admin-console` still run on the host.
 
 The session publishes an IBus address in `~/.config/ibus/bus/` and a
 socket in `~/.cache/ibus/` for classic-compatible clients. Each daemon

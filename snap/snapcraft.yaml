@@ -286,6 +286,11 @@ apps:
       # declaration was missing.
       - systemd-user-control
       - gsettings
+      # The GNOME Terminal default profile runs the distrobox snap's
+      # toolbox-shell client. Only this app executes terminal commands, so
+      # the toolbox plug is referenced here alone; the gadget connects the
+      # snap-level plug to distrobox:toolbox.
+      - toolbox
 
   screencast-service:
     command: run.sh /usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.Shell.Screencast
@@ -1398,6 +1403,11 @@ plugs:
     content: gnome-46-2404
     interface: content
     target: $SNAP/gnome-46-2404
+  # Cross-snap terminal bridge to distrobox's per-user toolboxd daemon.
+  # Referenced only by gnome-terminal-server so the socket/exec rules stay
+  # scoped to the app that spawns the terminal command.
+  toolbox:
+    interface: toolbox
   session-environment-broker-client:
     interface: session-environment-broker
   dbus-portal-desktop:
