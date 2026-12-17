@@ -43,10 +43,11 @@ seed time. The separate Shell screencast service remains available for its
 GJS-based recording API.
 
 GNOME Shell, the portal frontend and backend, and the Shell screencast
-service connect to the `gnome-desktop-runtime` snap's PipeWire slot and use
-its private runtime directory for screen recording. The session snap exposes
-the content snap's PipeWire and SPA modules through layouts so the confined
-clients can load the required plugins.
+service connect to the `pipewire` provider snap through the `pipewire`
+interface and set `PIPEWIRE_RUNTIME_DIR=/run/user/$SNAP_UID` to reach its
+sockets in the host runtime directory. The session snap exposes the content
+snap's PipeWire and SPA modules through layouts so the confined clients can
+load the required plugins.
 
 The GNOME Terminal server has the `home` plug for normal user files and a
 narrow `personal-files` permission for Bash startup files and history,

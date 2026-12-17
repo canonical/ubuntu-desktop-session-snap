@@ -294,7 +294,7 @@ apps:
     slots:
       - dbus-gnome-shell-screencast
     environment:
-      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID/snap.gnome-desktop-runtime
+      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
     activates-on:
       - dbus-gnome-shell-screencast
     plugs:
@@ -330,7 +330,7 @@ apps:
       - dbus-freedesktop-impl-portal-gnome
     restart-delay: 1s
     environment:
-      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID/snap.gnome-desktop-runtime
+      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
     plugs:
       - dbus-portal-desktop
       - dbus-gnome-shell-screencast-client
@@ -688,7 +688,7 @@ apps:
       # backend - see the plug and GIO_EXTRA_MODULES comments above.
       - gsettings
     environment:
-      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID/snap.gnome-desktop-runtime
+      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
       XDG_DATA_DIRS: "$SNAP/gnome/usr/share:$SNAP/usr/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop"
   gnome-shell-calendar-server:
     command: run.sh /usr/libexec/gnome-shell-calendar-server
@@ -1262,7 +1262,7 @@ apps:
       - dbus-portal-permission-store
       - dbus-portal-secret
     environment:
-      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID/snap.gnome-desktop-runtime
+      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
       # The frontend selects one implementation per interface by matching
       # the portals' UseIn= against XDG_CURRENT_DESKTOP. The session is
       # ubuntu:GNOME (run-session.sh), but the portal can be D-Bus
