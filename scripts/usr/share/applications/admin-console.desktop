@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Console
+Comment=Console
+Keywords=console;shell;prompt;command;commandline;cmd;
+Exec=gnome-terminal -- /usr/bin/admin-console
+Icon=org.gnome.Terminal
+Type=Application
+Categories=System;
+StartupNotify=true
+StartupWMClass=AdminConsole
+SingleMainWindow=false
+OnlyShowIn=GNOME;
+X-Ubuntu-Gettext-Domain=gnome-terminal

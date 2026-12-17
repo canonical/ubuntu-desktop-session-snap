@@ -33,7 +33,8 @@ jobs:
           tests/snapcraft-polkit-agent.sh \
           tests/snapcraft-pipewire-runtime-dir.sh \
           tests/snapcraft-portal-desktop.sh \
-          tests/snapcraft-terminal-toolbox.sh
+          tests/snapcraft-terminal-toolbox.sh \
+          tests/snapcraft-admin-console.sh
         do
           echo "### $test"
           bash "$test"
@@ -88,7 +89,8 @@ jobs:
           tests/snapcraft-polkit-agent.sh \
           tests/snapcraft-pipewire-runtime-dir.sh \
           tests/snapcraft-portal-desktop.sh \
-          tests/snapcraft-terminal-toolbox.sh
+          tests/snapcraft-terminal-toolbox.sh \
+          tests/snapcraft-admin-console.sh
         do
           echo "### $test"
           bash "$test"

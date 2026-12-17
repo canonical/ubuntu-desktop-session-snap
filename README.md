@@ -58,6 +58,13 @@ lets the GNOME Terminal default profile run `/snap/distrobox/current/bin/toolbox
 in the ubuntu container. Explicit commands such as
 `gnome-terminal -- /usr/bin/admin-console` still run on the host.
 
+The host admin-console escape hatch is preserved on the thin base: the
+session snap ships `admin-console` and its `admin-console.desktop` entry under
+`$SNAP`, exposes the script at `/usr/bin/admin-console` through a layout
+(the layout grants the path in the app profiles), and scopes `ssh-keys` to
+`gnome-terminal-server` so the script can execute `/usr/bin/ssh` and read
+its configuration/keys.
+
 The session publishes an IBus address in `~/.config/ibus/bus/` and a
 socket in `~/.cache/ibus/` for classic-compatible clients. Each daemon
 start uses a new socket name so stale sockets cannot block a later boot.

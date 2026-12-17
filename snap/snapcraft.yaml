@@ -194,6 +194,14 @@ layout:
   # passed through.
   /usr/bin/orca:
     bind-file: $SNAP/usr/bin/orca
+  # Host admin-console escape hatch. The session snap's base is stock
+  # core26, which does not carry /usr/bin/admin-console; expose the
+  # script shipped in this snap at the standard path (the layout also
+  # grants mrwklix on that path in every app profile). The desktop entry
+  # lives under $SNAP/usr/share/applications, on the shell's
+  # XDG_DATA_DIRS.
+  /usr/bin/admin-console:
+    bind-file: $SNAP/usr/bin/admin-console
   # ibus-daemon's default config component names this absolute path in its
   # component XML; expose the GNOME content snap's implementation there.
   /usr/libexec/ibus-dconf:
@@ -291,6 +299,10 @@ apps:
       # the toolbox plug is referenced here alone; the gadget connects the
       # snap-level plug to distrobox:toolbox.
       - toolbox
+      # Explicit terminal commands (admin-console.desktop) still run on
+      # the host; the admin-console script needs /usr/bin/ssh and its
+      # config/key reads. Scope ssh-keys to this app as well.
+      - ssh-keys
 
   screencast-service:
     command: run.sh /usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.Shell.Screencast

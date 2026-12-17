@@ -1,0 +1,4 @@
+#!/bin/bash
+
+# Host admin-console escape hatch: SSH to localhost for an unconfined shell.
+ssh -aXq -o PubkeyAuthentication=no -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no localhost
