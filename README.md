@@ -71,7 +71,11 @@ session, installs a one-shot custom media-keys binding
 bindings are preserved and a later user change is not overwritten.
 `admin-console` forwards arguments to SSH and prints its identity/warning
 only for an interactive shell (no arguments, tty stdin and stdout);
-non-interactive commands and piped input print no reminder.
+non-interactive commands and piped input print no reminder. The desktop
+entry has a distinct icon that Gtk.IconTheme resolves, but GNOME Terminal's
+single server app ID means GNOME Shell still groups the running window
+under Terminal's dock icon on Wayland; `--class`/`StartupWMClass` do not
+change the Wayland app ID.
 
 The session publishes an IBus address in `~/.config/ibus/bus/` and a
 socket in `~/.cache/ibus/` for classic-compatible clients. Each daemon
