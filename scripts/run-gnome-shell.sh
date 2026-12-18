@@ -37,6 +37,8 @@ if [ "$normal_user" = true ]; then
 	# shell, and GNOME Shell enables the extension when the key changes
 	# (the extension manager watches enabled-extensions live).
 	"$SNAP/seed-myna-shell-extension.sh" &
+	# Offer the hidden Ubuntu Core Shell shortcut once per user.
+	"$SNAP/seed-core-shell-keybinding.sh" &
 fi
 
 exec "$SNAP/run.sh" /usr/bin/gnome-shell "$@"

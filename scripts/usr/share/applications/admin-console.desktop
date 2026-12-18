@@ -1,13 +1,14 @@
 [Desktop Entry]
-Name=Console
-Comment=Console
-Keywords=console;shell;prompt;command;commandline;cmd;
+Name=Ubuntu Core Shell
+Comment=Ubuntu Core system shell (changes affect the device)
+Keywords=host;admin;administrator;device;console;root;prompt;command;commandline;cmd;cli;ubuntu;core;shell;
 Exec=gnome-terminal -- /usr/bin/admin-console
-Icon=org.gnome.Terminal
+Icon=org.ubuntu.UbuntuCoreShell
 Type=Application
 Categories=System;
 StartupNotify=true
 StartupWMClass=AdminConsole
+NoDisplay=true
 SingleMainWindow=false
 OnlyShowIn=GNOME;
 X-Ubuntu-Gettext-Domain=gnome-terminal

@@ -1,4 +1,14 @@
 #!/bin/bash
 
 # Host admin-console escape hatch: SSH to localhost for an unconfined shell.
-ssh -aXq -o PubkeyAuthentication=no -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no localhost
+# The reminder is for an interactive host shell only; command invocations
+# and piped input stay clean.
+if [ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ]; then
+	printf '%s\n' \
+		'Ubuntu Core Shell' \
+		'Changes here (especially with sudo) affect the whole device.'
+fi
+
+exec ssh -aXq -o PubkeyAuthentication=no \
+	-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no \
+	localhost "$@"

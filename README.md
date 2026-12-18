@@ -58,12 +58,20 @@ lets the GNOME Terminal default profile run `/snap/distrobox/current/bin/toolbox
 in the ubuntu container. Explicit commands such as
 `gnome-terminal -- /usr/bin/admin-console` still run on the host.
 
-The host admin-console escape hatch is preserved on the thin base: the
-session snap ships `admin-console` and its `admin-console.desktop` entry under
-`$SNAP`, exposes the script at `/usr/bin/admin-console` through a layout
-(the layout grants the path in the app profiles), and scopes `ssh-keys` to
-`gnome-terminal-server` so the script can execute `/usr/bin/ssh` and read
-its configuration/keys.
+The host shell is a hidden escape hatch called **Ubuntu Core Shell**:
+the session snap ships `admin-console` and its `admin-console.desktop`
+entry under `$SNAP` with `NoDisplay=true`, a distinct icon, and a layout
+exposing the script at `/usr/bin/admin-console` (the layout grants the
+path in the app profiles). `gnome-terminal-server` has the `ssh-keys`
+plug so the script can execute `/usr/bin/ssh` and read its configuration
+and keys. `seed-core-shell-keybinding.sh`, started for the normal user
+session, installs a one-shot custom media-keys binding
+(`Ctrl+Alt+Shift+T`) that runs the stable
+`/snap/$SNAP_INSTANCE_NAME/current/core-shell` launcher; existing custom
+bindings are preserved and a later user change is not overwritten.
+`admin-console` forwards arguments to SSH and prints its identity/warning
+only for an interactive shell (no arguments, tty stdin and stdout);
+non-interactive commands and piped input print no reminder.
 
 The session publishes an IBus address in `~/.config/ibus/bus/` and a
 socket in `~/.cache/ibus/` for classic-compatible clients. Each daemon

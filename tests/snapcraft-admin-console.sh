@@ -21,10 +21,50 @@ fail() {
 [ -x "$SCRIPT" ] || fail "the admin-console script is missing or not executable: $SCRIPT"
 [ -f "$DESKTOP" ] || fail "the admin-console desktop entry is missing: $DESKTOP"
 
-grep -qE '^ssh .*localhost$' "$SCRIPT" ||
-	fail "the admin-console script must SSH to localhost for an unconfined shell"
+grep -qF 'exec ssh ' "$SCRIPT" ||
+	fail "the admin-console script must exec ssh"
+grep -qF 'localhost "$@"' "$SCRIPT" ||
+	fail "the admin-console script must SSH to localhost and forward arguments"
+grep -qF 'if [ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ]; then' "$SCRIPT" ||
+	fail "the admin-console reminder must be interactive-only"
+grep -qF 'Changes here (especially with sudo) affect the whole device.' "$SCRIPT" ||
+	fail "the admin-console interactive reminder is missing"
 grep -qE '^Exec=gnome-terminal -- /usr/bin/admin-console$' "$DESKTOP" ||
 	fail "admin-console.desktop must launch /usr/bin/admin-console explicitly"
+grep -qx 'Name=Ubuntu Core Shell' "$DESKTOP" ||
+	fail "admin-console.desktop must be named Ubuntu Core Shell"
+grep -qx 'Comment=Ubuntu Core system shell (changes affect the device)' "$DESKTOP" ||
+	fail "admin-console.desktop must explain that it is the Ubuntu Core system shell"
+grep -qx 'NoDisplay=true' "$DESKTOP" ||
+	fail "admin-console.desktop must be hidden from the app grid"
+grep -qx 'Icon=org.ubuntu.UbuntuCoreShell' "$DESKTOP" ||
+	fail "admin-console.desktop must have a distinct icon"
+grep -qE '^Keywords=.*;$' "$DESKTOP" ||
+	fail "admin-console.desktop Keywords must end with a semicolon"
+icon="$ROOT/scripts/usr/share/icons/hicolor/scalable/apps/org.ubuntu.UbuntuCoreShell.svg"
+[ -f "$icon" ] || fail "the Ubuntu Core Shell icon is missing: $icon"
+grep -qF '<svg ' "$icon" || fail "the Ubuntu Core Shell icon is not SVG"
+if command -v desktop-file-validate >/dev/null 2>&1; then
+	desktop-file-validate "$DESKTOP" ||
+		fail "admin-console.desktop fails desktop-file-validate"
+fi
+
+launcher="$ROOT/scripts/core-shell"
+[ -x "$launcher" ] || fail "the Ubuntu Core Shell launcher is missing: $launcher"
+grep -qF 'gnome/usr/bin/gnome-terminal' "$launcher" ||
+	fail "core-shell must launch the session's GNOME Terminal"
+grep -qF -- '-- /usr/bin/admin-console' "$launcher" ||
+	fail "core-shell must launch admin-console explicitly"
+
+RUN_SHELL="$ROOT/scripts/run-gnome-shell.sh"
+grep -q 'seed-core-shell-keybinding.sh' "$RUN_SHELL" ||
+	fail "run-gnome-shell.sh must seed the Ubuntu Core Shell shortcut"
+awk '
+	/if \[ "\$normal_user" = true \]; then/ { gate = 1 }
+	gate && /seed-core-shell-keybinding\.sh/ { found = 1 }
+	END { exit !found }
+' "$RUN_SHELL" ||
+	fail "the shortcut seeder must be gated on --mode=ubuntu"
 
 # The script path must be exposed through a layout at /usr/bin/admin-console.
 awk '

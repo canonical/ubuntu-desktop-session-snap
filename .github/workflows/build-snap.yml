@@ -35,6 +35,8 @@ jobs:
           tests/snapcraft-portal-desktop.sh \
           tests/snapcraft-terminal-toolbox.sh \
           tests/snapcraft-dbus-proxy-receivers.sh \
+          tests/admin-console.sh \
+          tests/seed-core-shell-keybinding.sh \
           tests/snapcraft-admin-console.sh
         do
           echo "### $test"
@@ -92,6 +94,8 @@ jobs:
           tests/snapcraft-portal-desktop.sh \
           tests/snapcraft-terminal-toolbox.sh \
           tests/snapcraft-dbus-proxy-receivers.sh \
+          tests/admin-console.sh \
+          tests/seed-core-shell-keybinding.sh \
           tests/snapcraft-admin-console.sh
         do
           echo "### $test"
