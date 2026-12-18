@@ -29,8 +29,10 @@ grep -qF 'if [ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ]; then' "$SCRIPT" ||
 	fail "the admin-console reminder must be interactive-only"
 grep -qF 'Changes here (especially with sudo) affect the whole device.' "$SCRIPT" ||
 	fail "the admin-console interactive reminder is missing"
-grep -qE '^Exec=gnome-terminal -- /usr/bin/admin-console$' "$DESKTOP" ||
-	fail "admin-console.desktop must launch /usr/bin/admin-console explicitly"
+grep -qx 'Exec=gnome-terminal --class=UbuntuCoreShell -- /usr/bin/admin-console' "$DESKTOP" ||
+	fail "admin-console.desktop must launch /usr/bin/admin-console with its own WM class"
+grep -qx 'StartupWMClass=UbuntuCoreShell' "$DESKTOP" ||
+	fail "admin-console.desktop must match its WM class for icon grouping"
 grep -qx 'Name=Ubuntu Core Shell' "$DESKTOP" ||
 	fail "admin-console.desktop must be named Ubuntu Core Shell"
 grep -qx 'Comment=Ubuntu Core system shell (changes affect the device)' "$DESKTOP" ||
@@ -53,8 +55,8 @@ launcher="$ROOT/scripts/core-shell"
 [ -x "$launcher" ] || fail "the Ubuntu Core Shell launcher is missing: $launcher"
 grep -qF 'gnome/usr/bin/gnome-terminal' "$launcher" ||
 	fail "core-shell must launch the session's GNOME Terminal"
-grep -qF -- '-- /usr/bin/admin-console' "$launcher" ||
-	fail "core-shell must launch admin-console explicitly"
+grep -qF -- '--class=UbuntuCoreShell -- /usr/bin/admin-console' "$launcher" ||
+	fail "core-shell must launch admin-console with its own WM class"
 
 RUN_SHELL="$ROOT/scripts/run-gnome-shell.sh"
 grep -q 'seed-core-shell-keybinding.sh' "$RUN_SHELL" ||

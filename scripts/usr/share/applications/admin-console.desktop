@@ -2,12 +2,12 @@
 Name=Ubuntu Core Shell
 Comment=Ubuntu Core system shell (changes affect the device)
 Keywords=host;admin;administrator;device;console;root;prompt;command;commandline;cmd;cli;ubuntu;core;shell;
-Exec=gnome-terminal -- /usr/bin/admin-console
+Exec=gnome-terminal --class=UbuntuCoreShell -- /usr/bin/admin-console
 Icon=org.ubuntu.UbuntuCoreShell
 Type=Application
 Categories=System;
 StartupNotify=true
-StartupWMClass=AdminConsole
+StartupWMClass=UbuntuCoreShell
 NoDisplay=true
 SingleMainWindow=false
 OnlyShowIn=GNOME;

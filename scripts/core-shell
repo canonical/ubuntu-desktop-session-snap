@@ -1,4 +1,4 @@
 #!/bin/sh
 # Launch the hidden Ubuntu Core Shell through the session's GNOME Terminal.
 SNAP=${SNAP:-/snap/ubuntu-desktop-session/current}
-exec "$SNAP/gnome/usr/bin/gnome-terminal" -- /usr/bin/admin-console
+exec "$SNAP/gnome/usr/bin/gnome-terminal" --class=UbuntuCoreShell -- /usr/bin/admin-console
