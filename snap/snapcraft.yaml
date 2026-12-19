@@ -919,6 +919,13 @@ apps:
       # GrabAccelerators ... label=snap.ubuntu-desktop-session.
       # gsd-media-keys (enforce) ... destination=... label=unconfined".
       - dbus-gnome-shell-client
+      # gsd-media-keys links libatk-bridge and must reach the snapped
+      # accessibility bus: desktop-legacy carries both the org.a11y.Bus
+      # GetAddress send rule and the /run/user/<uid>/at-spi/bus* socket
+      # access (same plug as the other AT-SPI client apps). Without it
+      # the process logs "# AT-SPI: Error retrieving accessibility bus
+      # address: AccessDenied" and cannot join the bus.
+      - desktop-legacy
       - upower-observe
       - account-control
       - locale-control
