@@ -33,7 +33,7 @@ environment:
   LIBINPUT_QUIRKS_DIR: "$SNAP/gnome/usr/share/libinput"
   GI_TYPELIB_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gjs/girepository-1.0:$SNAP/gnome/usr/lib/gnome-shell:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/mutter-51:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0:$SNAP/gnome/usr/lib/girepository-1.0:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0:/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0"
   GNOME_SHELL_DATADIR: "$SNAP/gnome/usr/share/gnome-shell"
-  LIBGWEATHER_LOCATIONS_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libgweather-4/Locations.bin"
+  LIBGWEATHER_LOCATIONS_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gweather-locations/Locations.bin"
   GSETTINGS_SCHEMA_DIR: "$SNAP/gnome/usr/share/glib-2.0/schemas"
   # libgio looks for GSettings backends in its compiled-in
   # /usr/lib/<triplet>/gio/modules, which in this snap's base (stock
@@ -172,6 +172,17 @@ layout:
   # app audio (libpulse/pipewire clients) is unaffected.
   /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libcanberra-0.30:
     bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libcanberra-0.30
+  # libgweather reads its locations database from the gweather-locations
+  # package under the multiarch libdir. Expose the content-snap copy at
+  # the compiled-in absolute path inside the confined session namespace.
+  /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gweather-locations:
+    bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gweather-locations
+  # evolution-data-server dlopens its addressbook/calendar backends,
+  # camel providers, credential modules and registry modules from its
+  # compiled-in multiarch module directory. Bind the content-snap copy
+  # there so confined session apps can load them.
+  /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/evolution-data-server:
+    bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/evolution-data-server
   # T46: the localsearch-3 indexer binary. The content snap ships
   # /usr/libexec/localsearch-3 (the tracker-miners daemon), but nothing
   # in the session snap's mount namespace resolved the deb's absolute
