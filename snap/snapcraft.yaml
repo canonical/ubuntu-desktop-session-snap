@@ -62,10 +62,13 @@ layout:
   # Expose GNOME data files addressed by absolute paths in the confined session.
   /usr/share/gnome-shell:
     bind: $SNAP/gnome/usr/share/gnome-shell
-  # Colord is a confined provider snap. Bind its exported ICC profiles
-  # directory at the canonical path and the content snap's colord-data
-  # profiles/ti1 data at the paths colord and colord-session use.
-  /var/lib/colord/icc:
+  # Colord is a confined provider snap. Its content slot exports the
+  # icc directory, which the content interface mounts as
+  # $SNAP/colord-icc-profiles/icc; bind that at /var/lib/colord so the
+  # canonical /var/lib/colord/icc path matches the provider daemon and
+  # the Profile.Filename values it returns. Also bind the content snap's
+  # colord-data profiles/ti1 data at the paths colord-session uses.
+  /var/lib/colord:
     bind: $SNAP/colord-icc-profiles
   /usr/share/color/icc:
     bind: $SNAP/gnome/usr/share/color/icc
@@ -1446,9 +1449,9 @@ plugs:
     interface: content
     target: $SNAP/gnome
   # Read-only view of the ICC profiles installed by the colord provider
-  # snap in $SNAP_COMMON/var/lib/colord/icc, bound at the canonical
-  # /var/lib/colord/icc path by the layout below so Profile.Filename
-  # paths returned by colord resolve in session apps too.
+  # snap in $SNAP_COMMON/var/lib/colord/icc, bound at /var/lib/colord
+  # by the layout below so the canonical /var/lib/colord/icc paths
+  # returned by colord resolve in session apps too.
   colord-icc-profiles:
     content: colord-icc-profiles
     interface: content
