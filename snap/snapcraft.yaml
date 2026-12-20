@@ -183,6 +183,30 @@ layout:
   # there so confined session apps can load them.
   /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/evolution-data-server:
     bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/evolution-data-server
+  # The calendar and addressbook factories spawn their backend helpers
+  # as subprocesses at the compiled-in /usr/libexec paths, and camel
+  # spawns its lock/index/gpg helpers from the same directory. Bind the
+  # content-snap copies so the confined factories can exec them.
+  /usr/libexec/evolution-calendar-factory-subprocess:
+    bind-file: $SNAP/gnome/usr/libexec/evolution-calendar-factory-subprocess
+  /usr/libexec/evolution-addressbook-factory-subprocess:
+    bind-file: $SNAP/gnome/usr/libexec/evolution-addressbook-factory-subprocess
+  /usr/libexec/camel-lock-helper-1.2:
+    bind-file: $SNAP/gnome/usr/libexec/camel-lock-helper-1.2
+  /usr/libexec/camel-index-control-1.2:
+    bind-file: $SNAP/gnome/usr/libexec/camel-index-control-1.2
+  /usr/libexec/camel-gpg-photo-saver:
+    bind-file: $SNAP/gnome/usr/libexec/camel-gpg-photo-saver
+  # EDS helpers (evolution-alarm-notify, the autostart Exec target,
+  # evolution-oauth2-handler, list-sources, ...) live under this
+  # compiled-in directory, as do its schema/icons and category pixmaps
+  # under the two /usr/share paths.
+  /usr/libexec/evolution-data-server:
+    bind: $SNAP/gnome/usr/libexec/evolution-data-server
+  /usr/share/evolution-data-server:
+    bind: $SNAP/gnome/usr/share/evolution-data-server
+  /usr/share/pixmaps/evolution-data-server:
+    bind: $SNAP/gnome/usr/share/pixmaps/evolution-data-server
   # T46: the localsearch-3 indexer binary. The content snap ships
   # /usr/libexec/localsearch-3 (the tracker-miners daemon), but nothing
   # in the session snap's mount namespace resolved the deb's absolute
@@ -817,13 +841,88 @@ apps:
       - systemd-user-control
       - gsettings
       - wayland-client
-  goa-daemon:
-    command: run.sh /usr/libexec/goa-daemon
+  evolution-source-registry:
+    command: run.sh /usr/libexec/evolution-source-registry
     daemon: dbus
     daemon-scope: user
     slots:
-      - dbus-gnome-online-accounts
+      - dbus-evolution-dataserver-sources5
     activates-on:
+      - dbus-evolution-dataserver-sources5
+    plugs:
+      - account-control
+      - locale-control
+      - time-control
+      - timeserver-control
+      - timezone-control
+      - systemd-user-control
+      - gsettings
+      - network
+      - network-status
+  evolution-calendar-factory:
+    command: run.sh /usr/libexec/evolution-calendar-factory
+    daemon: dbus
+    daemon-scope: user
+    slots:
+      - dbus-evolution-dataserver-calendar8
+    activates-on:
+      - dbus-evolution-dataserver-calendar8
+    plugs:
+      - account-control
+      - locale-control
+      - time-control
+      - timeserver-control
+      - timezone-control
+      - systemd-user-control
+      - gsettings
+      - network
+      - network-status
+  evolution-addressbook-factory:
+    command: run.sh /usr/libexec/evolution-addressbook-factory
+    daemon: dbus
+    daemon-scope: user
+    slots:
+      - dbus-evolution-dataserver-addressbook10
+    activates-on:
+      - dbus-evolution-dataserver-addressbook10
+    plugs:
+      - account-control
+      - locale-control
+      - time-control
+      - timeserver-control
+      - timezone-control
+      - systemd-user-control
+      - gsettings
+      - network
+      - network-status
+  evolution-user-prompter:
+    command: run.sh /usr/libexec/evolution-user-prompter
+    daemon: dbus
+    daemon-scope: user
+    slots:
+      - dbus-evolution-dataserver-userprompter0
+    activates-on:
+      - dbus-evolution-dataserver-userprompter0
+    plugs:
+      - account-control
+      - locale-control
+      - time-control
+      - timeserver-control
+      - timezone-control
+      - systemd-user-control
+      - gsettings
+      - wayland-client
+      - desktop-legacy
+  # GOA is not a snap daemon: the base ships vendored D-Bus activation
+  # files whose Exec is /snap/bin/ubuntu-desktop-session.goa-daemon and
+  # .goa-identity-service. A daemon: dbus app gets no /snap/bin wrapper
+  # (snapd only creates wrappers for non-service apps) and the base's
+  # service file shadows the snapd-generated one, so D-Bus activation
+  # fails. Keep these as regular D-Bus-activated apps so the wrappers
+  # exist; the app-level dbus slot still grants name ownership.
+  goa-daemon:
+    command: run.sh /usr/libexec/goa-daemon
+    slots:
       - dbus-gnome-online-accounts
     plugs:
       - account-control
@@ -835,13 +934,10 @@ apps:
       - gsettings
       - network
       - network-manager
+      - network-status
   goa-identity-service:
     command: run.sh /usr/libexec/goa-identity-service
-    daemon: dbus
-    daemon-scope: user
     slots:
-      - dbus-gnome-identity
-    activates-on:
       - dbus-gnome-identity
     plugs:
       - account-control
@@ -852,6 +948,7 @@ apps:
       - systemd-user-control
       - gsettings
       - network
+      - network-status
   gpg-agent:
     command: run.sh /usr/bin/gpg-agent
     plugs:
@@ -1655,6 +1752,12 @@ plugs:
     interface: network-observe
   network-manager:
     interface: network-manager
+  # The portal's NetworkMonitor interface returns NotAllowed unless the
+  # snap has a connected network-status plug (snapd's portal-info sets
+  # HasNetworkStatus from it), and confined GIO clients that detect the
+  # sandbox use that portal backend for GNetworkMonitor.
+  network-status:
+    interface: network-status
   opengl:
     interface: opengl
   polkit-agent:
@@ -1852,6 +1955,22 @@ slots:
     interface: dbus
     bus: session
     name: org.gnome.Identity
+  dbus-evolution-dataserver-sources5:
+    interface: dbus
+    bus: session
+    name: org.gnome.evolution.dataserver.Sources5
+  dbus-evolution-dataserver-calendar8:
+    interface: dbus
+    bus: session
+    name: org.gnome.evolution.dataserver.Calendar8
+  dbus-evolution-dataserver-addressbook10:
+    interface: dbus
+    bus: session
+    name: org.gnome.evolution.dataserver.AddressBook10
+  dbus-evolution-dataserver-userprompter0:
+    interface: dbus
+    bus: session
+    name: org.gnome.evolution.dataserver.UserPrompter0
   dbus-localsearch3:
     interface: dbus
     bus: session
