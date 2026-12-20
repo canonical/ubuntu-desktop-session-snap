@@ -22,14 +22,16 @@ environment:
   XDG_DATA_HOME: $SNAP_USER_COMMON/.local/share
   XDG_STATE_HOME: $SNAP_USER_COMMON/.local/state
   PATH: "$SNAP/gnome/usr/bin:$SNAP/gnome/usr/sbin:$SNAP/gnome/bin:$SNAP/gnome/usr/libexec:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/glib-2.0:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-  LD_LIBRARY_PATH: "$SNAP/gnome/usr/lib/gnome-shell:$SNAP/gnome/usr/lib/gnome-settings-daemon-50:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libunity:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/mutter-18:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gvfs:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/samba:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$SNAP/gnome/usr/lib:$SNAP/gnome/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/gnome/lib:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib:$SNAP/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/lib:/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:/usr/lib:/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:/lib"
+  # The mutter-51 and gnome-settings-daemon-51 paths track the GNOME 51
+  # stable branch (gnome-build-meta 51.2) shipped by gnome-desktop-runtime.
+  LD_LIBRARY_PATH: "$SNAP/gnome/usr/lib/gnome-shell:$SNAP/gnome/usr/lib/gnome-settings-daemon-51:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libunity:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/mutter-51:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gvfs:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/samba:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$SNAP/gnome/usr/lib:$SNAP/gnome/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/gnome/lib:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib:$SNAP/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/lib:/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:/usr/lib:/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:/lib"
   GBM_BACKENDS_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gbm"
   LIBGL_DRIVERS_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/dri"
   __EGL_VENDOR_LIBRARY_DIRS: "$SNAP/gnome/usr/share/glvnd/egl_vendor.d:$SNAP/gnome/etc/glvnd/egl_vendor.d"
   XKB_CONFIG_ROOT: "$SNAP/gnome/usr/share/X11/xkb"
   XCURSOR_PATH: "$SNAP/gnome/usr/share/icons:$SNAP/gnome/usr/share/pixmaps"
   LIBINPUT_QUIRKS_DIR: "$SNAP/gnome/usr/share/libinput"
-  GI_TYPELIB_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gjs/girepository-1.0:$SNAP/gnome/usr/lib/gnome-shell:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/mutter-18:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0:$SNAP/gnome/usr/lib/girepository-1.0:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0:/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0"
+  GI_TYPELIB_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gjs/girepository-1.0:$SNAP/gnome/usr/lib/gnome-shell:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/mutter-51:$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0:$SNAP/gnome/usr/lib/girepository-1.0:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0:/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/girepository-1.0"
   GNOME_SHELL_DATADIR: "$SNAP/gnome/usr/share/gnome-shell"
   LIBGWEATHER_LOCATIONS_PATH: "$SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libgweather-4/Locations.bin"
   GSETTINGS_SCHEMA_DIR: "$SNAP/gnome/usr/share/glib-2.0/schemas"
@@ -2156,10 +2158,9 @@ parts:
 
   gnome-session-patched:
     plugin: nil
-    source: https://download.gnome.org/sources/gnome-session/50/gnome-session-50.0.tar.xz
-    source-type: tar
     build-packages:
       - build-essential
+      - curl
       - gettext
       - libdbus-1-dev
       - libgl-dev
@@ -2172,18 +2173,33 @@ parts:
       - meson
       - ninja-build
       - pkg-config
+      - python3
       - systemd-dev
       - xmlto
       - xsltproc
     override-build: |
+      set -eu
+      eval "$(python3 - "${CRAFT_PROJECT_DIR}/upstream/gnome-build-meta.lock.json" <<'PY'
+      import json, shlex, sys
+      entry = json.load(open(sys.argv[1]))["modules"]["gnome-session"]
+      print("tar_url=" + shlex.quote(entry["tar_url"]))
+      print("tar_sha256=" + shlex.quote(entry["tar_sha256"]))
+      print("meson_options=(" + " ".join(shlex.quote(o) for o in entry.get("meson_options", [])) + ")")
+      PY
+      )"
+      cd "${CRAFT_PART_SRC}"
+      curl -fL --retry 3 -o gnome-session.tar.xz "${tar_url}"
+      echo "${tar_sha256}  gnome-session.tar.xz" | sha256sum -c -
+      tar -xf gnome-session.tar.xz
+      cd gnome-session-*
       patch -p1 < "${CRAFT_PROJECT_DIR}/patches/gnome-session-dbus-request-shutdown.patch"
       patch -p1 < "${CRAFT_PROJECT_DIR}/patches/gnome-session-environment-broker.patch"
       meson setup build \
         --prefix=/usr \
         --libexecdir=libexec \
+        "${meson_options[@]}" \
         -Ddocbook=false \
         -Dman=false \
-        -Dmimeapps=false \
         -Dsystemduserunitdir=/usr/lib/systemd/user
       meson compile -C build gnome-session gnome-session-init-worker gnome-session-service
       install -D -m 0755 build/gnome-session/gnome-session \

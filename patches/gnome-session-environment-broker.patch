@@ -39,10 +39,10 @@
 -    NULL
 -};
 -
- char **
- gsm_util_get_app_dirs ()
- {
-@@ -180,13 +145,12 @@
+ /**
+  * gsm_util_init_error:
+  * @fatal: whether or not the error is fatal to the login session
+@@ -135,13 +100,12 @@
  }
  
  static gboolean
@@ -59,7 +59,7 @@
          GVariant        *reply;
          GError          *bus_error = NULL;
  
-@@ -197,16 +161,14 @@
+@@ -152,16 +116,14 @@
                  return FALSE;
          }
  
@@ -83,7 +83,7 @@
                                               NULL,
                                               G_DBUS_CALL_FLAGS_NONE,
                                               -1, NULL, &bus_error);
-@@ -234,20 +196,9 @@
+@@ -189,20 +151,9 @@
  gsm_util_export_activation_environment (GError     **error)
  {
  
@@ -104,7 +104,7 @@
  
          name_regex = g_regex_new ("^" ENV_NAME_PATTERN "$", G_REGEX_OPTIMIZE, 0, error);
  
-@@ -266,7 +217,6 @@
+@@ -221,7 +172,6 @@
                  child_environment = g_listenv ();
          }
  
@@ -112,7 +112,7 @@
          for (entry_names = g_listenv (); entry_names[i] != NULL; i++) {
                  const char *entry_name = entry_names[i];
                  const char *entry_value = g_getenv (entry_name);
-@@ -286,160 +236,28 @@
+@@ -241,160 +191,28 @@
                  child_environment = g_environ_setenv (child_environment,
                                                        entry_name, entry_value,
                                                        TRUE);
@@ -283,7 +283,7 @@
  }
  
  void
-@@ -459,15 +277,20 @@
+@@ -414,15 +232,20 @@
          /* If this fails it isn't fatal, it means some things like session
           * management and keyring won't work in activated clients.
           */
@@ -314,14 +314,10 @@
  }
 --- a/gnome-session/leader-main.c
 +++ b/gnome-session/leader-main.c
-@@ -29,7 +29,20 @@
- #include "gsm-util.h"
--
-+
+@@ -31,6 +31,19 @@
  #define INIT_WORKER_PATH (LIBEXECDIR "/gnome-session-init-worker")
--
-+
-+static char *
+ 
+ static char *
 +get_init_worker_path (void)
 +{
 +        const char *snap = g_getenv ("SNAP");
@@ -334,15 +330,17 @@
 +                                 "gnome-session-init-worker", NULL);
 +}
 +
- static char *
++static char *
  shell_to_login_shell (const char *shell)
  {
-@@ -255,7 +268,8 @@
+         gboolean in_etc_shells = FALSE;
+@@ -256,7 +269,8 @@
+          * The init system is responsible for starting up the rest of GNOME. Upstream we
+          * only support systemd, but to make it possible to integrate GNOME with other inits
           * we've factored out the systemd-specific code into a separate init-worker binary. */
 -        if (execl(INIT_WORKER_PATH, INIT_WORKER_PATH, session_name, NULL) < 0)
 +        g_autofree char *init_worker_path = get_init_worker_path ();
 +        if (execl (init_worker_path, init_worker_path, session_name, NULL) < 0)
              g_error ("Failed to exec gnome-session-init-worker: %m");
--
-+
+ 
          g_assert_not_reached ();

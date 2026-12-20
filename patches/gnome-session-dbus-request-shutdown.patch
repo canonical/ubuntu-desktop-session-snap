@@ -1,10 +1,9 @@
 --- a/gnome-session/gsm-manager.c
 +++ b/gnome-session/gsm-manager.c
-@@ -1426,6 +1426,22 @@ gsm_manager_reboot (GsmExportedManager    *skeleton,
-         return TRUE;
+@@ -1406,6 +1406,22 @@
  }
  
-+static gboolean
+ static gboolean
 +gsm_manager_request_shutdown (GsmExportedManager    *skeleton,
 +                              GDBusMethodInvocation *invocation,
 +                              GsmManager            *manager)
@@ -20,10 +19,11 @@
 +        return gsm_manager_reboot(skeleton, invocation, manager);
 +}
 +
- static gboolean
++static gboolean
  gsm_manager_suspend (GsmExportedManager    *skeleton,
                       GDBusMethodInvocation *invocation,
-@@ -2094,6 +2110,10 @@ register_manager (GsmManager *manager)
+                      GsmManager            *manager)
+@@ -2091,6 +2107,10 @@
                            G_CALLBACK (gsm_manager_is_session_running), manager);
          g_signal_connect (skeleton, "handle-logout",
                            G_CALLBACK (gsm_manager_logout_dbus), manager);
