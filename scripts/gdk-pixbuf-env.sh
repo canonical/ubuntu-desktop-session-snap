@@ -5,13 +5,6 @@ if [ -z "${SNAP_USER_COMMON:-}" ]; then
   return 1
 fi
 
-# The gdk-pixbuf loader paths live under the content snap's multiarch
-# directory; derive the triplet from $SNAP_ARCH (amd64 -> x86_64-linux-gnu,
-# arm64 -> aarch64-linux-gnu) so the script works on every architecture.
-case "${SNAP_ARCH:-amd64}" in
-  arm64) triplet=aarch64-linux-gnu ;;
-  *) triplet=x86_64-linux-gnu ;;
-esac
 data_dir="$SNAP_USER_COMMON/desktop-content-data-${SNAP_REVISION:-current}"
 data_share="$data_dir/share"
 mime_dir="$data_share/mime"
@@ -20,9 +13,6 @@ glycin_config_dir="$data_share/glycin-loaders/2+/conf.d"
 glycin_loader_dir="$SNAP/gnome/usr/libexec/glycin-loaders/2+"
 glycin_wrapper_dir="$data_dir/glycin-loaders/2+"
 mime_packages="$SNAP/gnome/usr/share/mime/packages"
-loader_module_dir="$SNAP/gnome/usr/lib/$triplet/gdk-pixbuf-2.0/2.10.0/loaders"
-loader_query="$SNAP/gnome/usr/lib/$triplet/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders"
-loader_cache="$SNAP_USER_COMMON/gdk-pixbuf-loaders-${SNAP_REVISION:-current}.cache"
 stamp_file="$data_dir/content-stamp"
 # The lock lives in the per-boot runtime directory, not under
 # SNAP_USER_COMMON: the user's snap directories can be (re)created by
@@ -42,7 +32,7 @@ if [ -z "${LD_LIBRARY_PATH:-}" ]; then
   return 1
 fi
 
-if ! content_stamp=$(stat -c '%Y:%i' "$mime_packages" "$loader_module_dir" "$glycin_source_dir" "$glycin_loader_dir"); then
+if ! content_stamp=$(stat -c '%Y:%i' "$mime_packages" "$glycin_source_dir" "$glycin_loader_dir"); then
   echo "Failed to inspect content-snap image data" >&2
   return 1
 fi
@@ -63,7 +53,6 @@ content_assets_ready() {
     [ "$(cat "$stamp_file")" = "$content_stamp" ] &&
     [ -f "$mime_dir/mime.cache" ] &&
     [ -f "$glycin_config_dir/glycin-image-rs.conf" ] &&
-    [ -f "$loader_cache" ] &&
     glycin_wrappers_ready
 }
 
@@ -157,33 +146,6 @@ if ! content_assets_ready; then
       fi
     done
 
-    # The query loads every pixbuf loader; the GTK/GIO-backed ones ask
-    # GIO for the default VFS, which activates gvfsd over the session
-    # bus. gvfsd's own wrapper sources this script, so it then blocks on
-    # the content-data lock THIS process is holding: on a cold first
-    # login the query waited ~50 s for gvfsd while gvfsd waited its full
-    # 30 s for the lock and failed, and the whole session start
-    # (gnome-shell included) stalled behind it. The query needs nothing
-    # from the VFS, so force the local VFS and keep gvfsd out of the
-    # lock's way. (GIO_USE_VFS is the effective lever; do not add
-    # GIO_USE_VOLUME_MONITOR=none - no GIO module references it and
-    # libgio only uses it to choose the native monitor, so "none" is not
-    # a valid value and does not disable the remote monitors.)
-    loader_tmp="$loader_cache.$$"
-    if ! GIO_USE_VFS=local \
-        "$loader_query" "$loader_module_dir"/*.so > "$loader_tmp"; then
-      rm -f "$loader_tmp"
-      rmdir "$lock_dir" 2>/dev/null
-      echo "Failed to generate content-snap GdkPixbuf loader cache" >&2
-      return 1
-    fi
-    if ! mv "$loader_tmp" "$loader_cache"; then
-      rm -f "$loader_tmp"
-      rmdir "$lock_dir" 2>/dev/null
-      echo "Failed to install content-snap GdkPixbuf loader cache" >&2
-      return 1
-    fi
-
     stamp_tmp="$stamp_file.$$"
     if ! printf '%s\n' "$content_stamp" > "$stamp_tmp" ||
       ! mv "$stamp_tmp" "$stamp_file"; then
@@ -210,4 +172,3 @@ if ! content_assets_ready; then
 fi
 
 export XDG_DATA_DIRS="$data_share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-export GDK_PIXBUF_MODULE_FILE="$loader_cache"
