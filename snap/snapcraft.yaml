@@ -382,6 +382,9 @@ apps:
     daemon-scope: user
     slots:
       - dbus-freedesktop-filemanager1
+      # Nautilus 51 implements the FileChooser portal backend and is
+      # called as org.gnome.Nautilus by xdg-desktop-portal-gnome.
+      - dbus-gnome-nautilus
     plugs:
       - home
       - dot-local-share-nautilus
@@ -407,6 +410,9 @@ apps:
       PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
     plugs:
       - dbus-portal-desktop
+      # FileChooser requests are delegated to Nautilus over the session
+      # bus as org.gnome.Nautilus.
+      - dbus-gnome-nautilus-client
       - dbus-gnome-shell-screencast-client
       - dbus-gnome-shell-screenshot-client
       - dbus-gnome-mutter-screencast-client
@@ -1614,6 +1620,14 @@ plugs:
     interface: dbus
     bus: session
     name: org.freedesktop.impl.portal.Secret
+  # Client side of the dbus-gnome-nautilus slot, used by the GNOME portal
+  # backend to delegate FileChooser requests to Nautilus 51. snapd rejects
+  # a plug and slot with the same name, so the plug is named -client and
+  # the image gadget must connect the same-snap pair explicitly.
+  dbus-gnome-nautilus-client:
+    interface: dbus
+    bus: session
+    name: org.gnome.Nautilus
   dbus-gnome-shell-screenshot-client:
     interface: dbus
     bus: session

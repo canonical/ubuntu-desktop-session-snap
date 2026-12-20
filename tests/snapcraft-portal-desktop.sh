@@ -105,4 +105,21 @@ plug=$(plug_entry dbus-portal-impl-gnome)
 grep -qx "    name: org.freedesktop.impl.portal.desktop.gnome" <<<"$plug" ||
 	fail "the GNOME portal plug must name org.freedesktop.impl.portal.desktop.gnome"
 
+# Nautilus 51 is the FileChooser portal backend and is called as
+# org.gnome.Nautilus by the GNOME portal backend.
+grep -qE "^      - dbus-gnome-nautilus-client$" <<<"$backend" ||
+	fail "the GNOME portal backend must plug dbus-gnome-nautilus-client to call Nautilus"
+nautilus=$(app_entry nautilus-service)
+[ -n "$nautilus" ] || fail "the nautilus-service app is missing"
+grep -qE "^      - dbus-gnome-nautilus$" <<<"$nautilus" ||
+	fail "nautilus-service must own the dbus-gnome-nautilus slot"
+nautilus_slot=$(slot_entry dbus-gnome-nautilus)
+[ -n "$nautilus_slot" ] || fail "the Nautilus slot is missing"
+grep -qx "    name: org.gnome.Nautilus" <<<"$nautilus_slot" ||
+	fail "the Nautilus slot must own org.gnome.Nautilus"
+nautilus_plug=$(plug_entry dbus-gnome-nautilus-client)
+[ -n "$nautilus_plug" ] || fail "the Nautilus client plug is missing"
+grep -qx "    name: org.gnome.Nautilus" <<<"$nautilus_plug" ||
+	fail "the Nautilus client plug must name org.gnome.Nautilus"
+
 printf 'PASS: the portal frontend pins the GNOME desktop and the backend stays D-Bus activatable\n'

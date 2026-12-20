@@ -42,6 +42,15 @@ provided by GNOME Shell and connected to the backend's client plug at image
 seed time. The separate Shell screencast service remains available for its
 GJS-based recording API.
 
+Nautilus 51 implements the FileChooser portal backend, so the GNOME portal
+backend delegates FileChooser requests to it over the session bus as
+`org.gnome.Nautilus`. The `nautilus-service` app owns the
+`dbus-gnome-nautilus` slot and `xdg-desktop-portal-gnome` carries the
+`dbus-gnome-nautilus-client` plug; the image gadget must connect that
+same-snap pair because the dbus slot interface denies auto-connection. The
+content snap's `gnome-portals.conf` selects the GNOME backend first for
+FileChooser, and the session snap does not override it.
+
 GNOME Shell, the portal frontend and backend, and the Shell screencast
 service connect to the `pipewire` provider snap through the `pipewire`
 interface and set `PIPEWIRE_RUNTIME_DIR=/run/user/$SNAP_UID` to reach its
