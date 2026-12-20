@@ -72,6 +72,14 @@ layout:
   # from this compiled-in multiarch directory in the runtime snap.
   /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/nautilus/extensions-4:
     bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/nautilus/extensions-4
+  # The runtime snap's glycin .thumbnailer files declare TryExec and Exec
+  # as /usr/bin/glycin-thumbnailer, but the binary is only present at
+  # $SNAP/gnome/usr/bin/glycin-thumbnailer in the content snap. Bind it at
+  # the compiled-in path so the GLib TryExec check succeeds and Files can
+  # generate thumbnails. Glycin loader paths are handled separately by
+  # gdk-pixbuf-env.sh wrappers.
+  /usr/bin/glycin-thumbnailer:
+    bind-file: $SNAP/gnome/usr/bin/glycin-thumbnailer
   # Colord is a confined provider snap. Its content slot exports the
   # icc directory, which the content interface mounts as
   # $SNAP/colord-icc-profiles/icc; bind that at /var/lib/colord so the
