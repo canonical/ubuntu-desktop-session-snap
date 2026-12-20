@@ -195,6 +195,10 @@ layout:
     symlink: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/spa-0.2
   /usr/share/pipewire:
     symlink: $SNAP/gnome/usr/share/pipewire
+  # libproxy dlopens libpxbackend-1.0.so from its compiled-in multiarch
+  # module directory, which is not mapped in the confined namespace.
+  /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libproxy:
+    symlink: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libproxy
   /usr/bin/fusermount3:
     bind-file: $SNAP/usr/libexec/ubuntu-desktop-session/fusermount3
   # T51: the orca launcher shim. gsd-a11y-settings' PATH-spawn
