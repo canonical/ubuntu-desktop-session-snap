@@ -64,6 +64,14 @@ layout:
   # Expose GNOME data files addressed by absolute paths in the confined session.
   /usr/share/gnome-shell:
     bind: $SNAP/gnome/usr/share/gnome-shell
+  # Nautilus loads its tag-manager ontology from the compiled-in
+  # /usr/share/nautilus directory, which the runtime snap ships.
+  /usr/share/nautilus:
+    bind: $SNAP/gnome/usr/share/nautilus
+  # Nautilus loads its extensions (the image and totem properties pages)
+  # from this compiled-in multiarch directory in the runtime snap.
+  /usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/nautilus/extensions-4:
+    bind: $SNAP/gnome/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/nautilus/extensions-4
   # Colord is a confined provider snap. Its content slot exports the
   # icc directory, which the content interface mounts as
   # $SNAP/colord-icc-profiles/icc; bind that at /var/lib/colord so the
