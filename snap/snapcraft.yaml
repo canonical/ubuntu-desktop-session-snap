@@ -156,6 +156,13 @@ layout:
   # direct bind-file suffices (no launcher script).
   /usr/libexec/mutter-x11-frames:
     bind-file: $SNAP/gnome/usr/libexec/mutter-x11-frames
+  # The Printers panel spawns its test-page helper from the compiled-in
+  # absolute path /usr/libexec/gnome-control-center-print-renderer. The
+  # helper ships in the content snap, so bind it at that path for the
+  # confined panel; the child inherits gnome-control-center's profile
+  # (and its cups-control plug).
+  /usr/libexec/gnome-control-center-print-renderer:
+    bind-file: $SNAP/gnome/usr/libexec/gnome-control-center-print-renderer
   # TinySPARQL hard-codes this module directory; expose its content-snap
   # copy at the expected path inside the confined session mount namespace.
   # $CRAFT_ARCH_TRIPLET_BUILD_FOR is expanded by snapcraft at pack time.
@@ -373,6 +380,10 @@ apps:
       - desktop-legacy
       # xdg-desktop-portal-gnome reads the user's GSettings (dconf).
       - gsettings
+      # Implements org.freedesktop.impl.portal.Print with the GTK print
+      # dialog, which reaches cupsd via libcups and probes Avahi.
+      - cups-control
+      - avahi-observe
 
   ibus-gtk3-service:
     command: run.sh /usr/libexec/ibus-extension-gtk3
@@ -476,6 +487,11 @@ apps:
     command: run-gnome-control-center.sh
     slots:
       - dbus-gnome-settings
+    environment:
+      # The Printers panel's Test Page action looks for data/testprint
+      # under CUPS_DATADIR; the content snap ships it from
+      # libcupsfilters2-common.
+      CUPS_DATADIR: $SNAP/gnome/usr/share/cups
     plugs:
       - account-control
       - accountsservice
@@ -492,6 +508,13 @@ apps:
       - desktop-legacy
       - network-manager
       - cups-control
+      # Allows the org.freedesktop.DBus.Peer.Ping calls Avahi's D-Bus
+      # service answers; without it the panel logs AppArmor denials.
+      - avahi-observe
+      # PackageKit calls (e.g. installing a printer driver) go to
+      # snap-store's org.freedesktop.PackageKit session service; the
+      # gadget connects this plug to snap-store's packagekit-session slot.
+      - packagekit-session
       - polkit-agent
       # The VPN pages read files the user picks in a file chooser, and
       # that chooser is the document portal's. It still returns the plain
@@ -979,6 +1002,13 @@ apps:
       - systemd-user-control
       - gsettings
       - wayland-client
+      # Queries cupsd via libcups and subscribes to the
+      # org.cups.cupsd.Notifier signals on the system bus (both granted by
+      # the cups-control interface).
+      - cups-control
+      # Allows the org.freedesktop.DBus.Peer.Ping calls Avahi's D-Bus
+      # service answers; without it the daemon logs AppArmor denials.
+      - avahi-observe
   gsd-rfkill:
     command: run.sh /usr/libexec/gsd-rfkill
     plugs:
@@ -1265,6 +1295,17 @@ apps:
       - timezone-control
       - systemd-user-control
       - gsettings
+  system-config-printer:
+    # GNOME Control Center's Printers panel calls GetBestDrivers and
+    # GroupPhysicalDevices on org.fedoraproject.Config.Printing when adding
+    # a printer. The service script and Python modules ship in the
+    # gnome-desktop-runtime content snap; the wrapper sets PYTHONPATH and
+    # runs the script headlessly.
+    command: run-scp-dbus-service.sh
+    slots:
+      - dbus-fedoraproject-config-printing
+    plugs:
+      - cups-control
   tinysparql-xdg-portal-3:
     command: run.sh /usr/libexec/tinysparql-xdg-portal-3
     slots:
@@ -1369,6 +1410,10 @@ apps:
       - wayland-client
       - dbus-portal-desktop
       - desktop-legacy
+      # Implements org.freedesktop.impl.portal.Print with the GTK print
+      # dialog, which reaches cupsd via libcups and probes Avahi.
+      - cups-control
+      - avahi-observe
   xdg-desktop-portal-rewrite-launchers:
     command: run.sh /usr/libexec/xdg-desktop-portal-rewrite-launchers
     plugs:
@@ -1472,6 +1517,14 @@ plugs:
     interface: toolbox
   session-environment-broker-client:
     interface: session-environment-broker
+  # Client edge to snap-store's org.freedesktop.PackageKit session-bus
+  # service. gnome-control-center calls PackageKit when installing printer
+  # drivers; snap-store's snap-declaration allows dbus slot connections
+  # for this name.
+  packagekit-session:
+    interface: dbus
+    bus: session
+    name: org.freedesktop.PackageKit
   dbus-portal-desktop:
     interface: dbus
     bus: session
@@ -1594,6 +1647,8 @@ plugs:
     interface: wayland
   avahi-control:
     interface: avahi-control
+  avahi-observe:
+    interface: avahi-observe
   audio-playback:
     interface: audio-playback
   audio-record:
@@ -2141,6 +2196,14 @@ slots:
   dbus-colord:
     interface: dbus
     name: org.freedesktop.ColorHelper
+    bus: session
+  # GNOME Control Center's Printers panel calls this service on the
+  # session bus when adding a printer (GetBestDrivers,
+  # GroupPhysicalDevices). The base snap ships the D-Bus service file
+  # pointing at /snap/bin/ubuntu-desktop-session.system-config-printer.
+  dbus-fedoraproject-config-printing:
+    interface: dbus
+    name: org.fedoraproject.Config.Printing
     bus: session
 
 parts:

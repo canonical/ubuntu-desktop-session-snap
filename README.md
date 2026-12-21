@@ -81,6 +81,31 @@ The session publishes an IBus address in `~/.config/ibus/bus/` and a
 socket in `~/.cache/ibus/` for classic-compatible clients. Each daemon
 start uses a new socket name so stale sockets cannot block a later boot.
 
+## Printing
+
+The Settings Printers panel (`gnome-control-center`),
+`gsd-print-notifications`, and both portal backends
+(`xdg-desktop-portal-gnome` and `xdg-desktop-portal-gtk`, which implement
+`org.freedesktop.impl.portal.Print` with the GTK print dialog) use
+`cups-control` to reach cupsd and `avahi-observe` for Avahi's D-Bus peer
+checks. The portal frontend (`xdg-desktop-portal`) only routes portal
+calls over D-Bus to the selected backend, so it needs neither plug. The
+panel gets its test page renderer through a layout bind and sets
+`CUPS_DATADIR` to the content snap's `usr/share/cups` so it finds
+`data/testprint`. It also uses the `packagekit-session` dbus plug to
+call snap-store's `org.freedesktop.PackageKit` session service when
+installing printer drivers; the gadget connects it to snap-store's
+slot.
+
+The panel's printer add path calls `org.fedoraproject.Config.Printing`
+on the session bus. The `system-config-printer` app provides that
+service: `run-scp-dbus-service.sh` sets `PYTHONPATH` to the content
+snap's Python stdlib and `dist-packages`, sets `CUPSHELPERS_XMLDIR` to
+the content snap's `etc/cupshelpers` for `preferreddrivers.xml`, and
+runs `scp-dbus-service.py` headlessly. The base snap ships the D-Bus
+service file pointing at
+`/snap/bin/ubuntu-desktop-session.system-config-printer`.
+
 ## Session environment broker
 
 `gnome-session-service` forwards Mutter's `Setenv` updates through the
