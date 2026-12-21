@@ -616,12 +616,20 @@ apps:
       - wayland-client
   gnome-keyring-daemon:
     command: run.sh /usr/bin/gnome-keyring-daemon
+    environment:
+      # Join the PAM-started daemon and its login keyring. The snap's
+      # default privatized runtime dir and snap-common data dir make this
+      # daemon miss /run/user/<uid>/keyring/control and the PAM keyring
+      # store, leaving the Secret Service daemon locked after login.
+      XDG_RUNTIME_DIR: /run/user/$SNAP_UID
+      XDG_DATA_HOME: $SNAP_REAL_HOME/.local/share
     slots:
       - dbus-freedesktop-secrets
       - dbus-gnome-keyring
       - dbus-freedesktop-impl-portal-secret
     plugs:
       - account-control
+      - dot-local-share-keyrings
       - locale-control
       - time-control
       - timeserver-control
@@ -1686,6 +1694,10 @@ plugs:
     interface: cups-control
   desktop-launch:
     interface: desktop-launch
+  dot-local-share-keyrings:
+    interface: personal-files
+    write:
+      - $HOME/.local/share/keyrings
   dot-local-share-nautilus:
     interface: personal-files
     write:
