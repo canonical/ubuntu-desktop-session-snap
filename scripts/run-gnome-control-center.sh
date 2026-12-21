@@ -32,4 +32,9 @@ else
 	export NM_CERT_PATH="$creds_dir"
 fi
 
+# Use the session's gnome-keyring Secret Service instead of libsecret's
+# snap file backend, so Remote Desktop credentials are shared with the
+# user daemon.
+unset SNAP_NAME
+
 exec "$SNAP/run.sh" /usr/bin/gnome-control-center "$@"

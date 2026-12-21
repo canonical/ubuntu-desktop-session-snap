@@ -536,7 +536,7 @@ apps:
   # User-session Desktop Sharing daemon. core-base's user-unit drop-in
   # rewrites gnome-remote-desktop.service to start this app.
   gnome-remote-desktop:
-    command: run.sh /usr/libexec/gnome-remote-desktop-daemon
+    command: run-secret-service.sh /usr/libexec/gnome-remote-desktop-daemon
     slots:
       - dbus-gnome-remote-desktop-user
     plugs:
@@ -546,7 +546,7 @@ apps:
       - gsettings
       - systemd-user-control
   grdctl:
-    command: run.sh /usr/bin/grdctl
+    command: run-secret-service.sh /usr/bin/grdctl
     plugs:
       - home
       - gsettings
