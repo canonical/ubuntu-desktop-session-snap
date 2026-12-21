@@ -62,6 +62,13 @@ layout:
   # Expose GNOME data files addressed by absolute paths in the confined session.
   /usr/share/gnome-shell:
     bind: $SNAP/gnome/usr/share/gnome-shell
+  # gnome-remote-desktop reads its default config and shader files from
+  # this compiled-in path, and grdctl spawns the enable helper from the
+  # compiled-in libexec path.
+  /usr/share/gnome-remote-desktop:
+    bind: $SNAP/gnome/usr/share/gnome-remote-desktop
+  /usr/libexec/gnome-remote-desktop-enable-service:
+    bind-file: $SNAP/gnome/usr/libexec/gnome-remote-desktop-enable-service
   # Colord is a confined provider snap. Its content slot exports the
   # icc directory, which the content interface mounts as
   # $SNAP/colord-icc-profiles/icc; bind that at /var/lib/colord so the
@@ -526,6 +533,24 @@ apps:
       # `home`. It is broad; the narrower fix is per-app file access plus
       # the `desktop` plug.
       - home
+  # User-session Desktop Sharing daemon. core-base's user-unit drop-in
+  # rewrites gnome-remote-desktop.service to start this app.
+  gnome-remote-desktop:
+    command: run.sh /usr/libexec/gnome-remote-desktop-daemon
+    slots:
+      - dbus-gnome-remote-desktop-user
+    plugs:
+      - network
+      - network-bind
+      - pipewire
+      - gsettings
+      - systemd-user-control
+  grdctl:
+    command: run.sh /usr/bin/grdctl
+    plugs:
+      - home
+      - gsettings
+      - systemd-user-control
   gnome-control-center-global-shortcuts-provider:
     command: run.sh /usr/libexec/gnome-control-center-global-shortcuts-provider
     slots:
@@ -1685,6 +1710,8 @@ plugs:
     interface: login-session-control
   mount-observe:
     interface: mount-observe
+  network:
+    interface: network
   network-bind:
     interface: network-bind
   network-control:
@@ -1996,6 +2023,10 @@ slots:
     interface: dbus
     bus: session
     name: org.gnome.Mutter.ScreenCast
+  dbus-gnome-remote-desktop-user:
+    interface: dbus
+    bus: session
+    name: org.gnome.RemoteDesktop.User
   #dbus-gnome-mutter-service-channel:
   #  interface: dbus
   #  bus: session
