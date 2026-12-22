@@ -514,6 +514,12 @@ apps:
       - wayland-client
       - desktop-legacy
       - network-manager
+      # GNetworkMonitor/GProxyResolver talk to xdg-desktop-portal's
+      # NetworkMonitor and ProxyResolver portals; xdg-desktop-portal
+      # rejects callers whose snap lacks a connected network-status plug
+      # with NotAllowed, which makes the Online Accounts panel show its
+      # offline banner and disables every provider row.
+      - network-status
       - cups-control
       # Allows the org.freedesktop.DBus.Peer.Ping calls Avahi's D-Bus
       # service answers; without it the panel logs AppArmor denials.
@@ -876,6 +882,10 @@ apps:
       - gsettings
       - network
       - network-manager
+      # Network connectivity status and proxy lookups come from
+      # xdg-desktop-portal; without the connected network-status plug
+      # the portal denies them with NotAllowed.
+      - network-status
   goa-identity-service:
     command: run.sh /usr/libexec/goa-identity-service
     daemon: dbus
