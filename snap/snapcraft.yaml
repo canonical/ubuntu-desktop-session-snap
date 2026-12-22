@@ -539,6 +539,8 @@ apps:
     command: run-secret-service.sh /usr/libexec/gnome-remote-desktop-daemon
     slots:
       - dbus-gnome-remote-desktop-user
+    environment:
+      PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
     plugs:
       - network
       - network-bind
