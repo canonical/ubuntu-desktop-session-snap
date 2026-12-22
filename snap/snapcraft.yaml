@@ -62,6 +62,15 @@ layout:
   # Expose GNOME data files addressed by absolute paths in the confined session.
   /usr/share/gnome-shell:
     bind: $SNAP/gnome/usr/share/gnome-shell
+  # gvfsd reads its mount table from the compiled-in /usr/share/gvfs/mounts
+  # and spawns each backend from /usr/libexec/gvfsd-*. The thin base has
+  # neither; without the mount table gvfsd knows no mount types and
+  # trash:/// fails with "location is not supported", and without the
+  # trash backend binary the trash mount cannot be spawned.
+  /usr/share/gvfs/mounts:
+    bind: $SNAP/gnome/usr/share/gvfs/mounts
+  /usr/libexec/gvfsd-trash:
+    bind-file: $SNAP/gnome/usr/libexec/gvfsd-trash
   # gnome-remote-desktop reads its default config and shader files from
   # this compiled-in path, and grdctl spawns the enable helper from the
   # compiled-in libexec path.
@@ -1240,6 +1249,11 @@ apps:
       - dbus-gtk-vfs-mountpoint
     activates-on:
       - dbus-gtk-vfs-daemon
+    environment:
+      # gvfsd-trash looks for the home Trash under g_get_user_data_dir().
+      # The session snap's private XDG_DATA_HOME would make it empty the
+      # snap's private Trash instead of the user's ~/.local/share/Trash.
+      XDG_DATA_HOME: $SNAP_REAL_HOME/.local/share
     plugs:
       - account-control
       - locale-control
@@ -1250,6 +1264,7 @@ apps:
       - gsettings
       - home
       - dot-hidden
+      - dot-local-share-trash
   gvfsd-metadata:
     command: run.sh /usr/libexec/gvfsd-metadata
     daemon: dbus
@@ -1397,6 +1412,13 @@ apps:
       - pipewire
       # The frontend must open chooser-selected paths to register document grants.
       - home
+      # The Trash portal writes to $XDG_DATA_HOME/Trash; the dynamic
+      # launcher and portal config live under $XDG_DATA_HOME too. With
+      # XDG_DATA_HOME below pointing at the real home, these grants cover
+      # the hidden .local/share paths.
+      - dot-local-share-trash
+      - dot-local-share-applications
+      - dot-local-share-xdg-desktop-portal
       - dbus-portal-impl-gnome
       - dbus-portal-impl-gtk
       - dbus-portal-documents
@@ -1405,6 +1427,11 @@ apps:
       - dbus-portal-secret
     environment:
       PIPEWIRE_RUNTIME_DIR: /run/user/$SNAP_UID
+      # GLib routes trash requests through the portal for session snap
+      # apps. Keep the portal's Trash, dynamic launchers and config in the
+      # real home so trashed files land in the user's ~/.local/share/Trash
+      # and are visible to gvfsd-trash (see gvfsd above).
+      XDG_DATA_HOME: $SNAP_REAL_HOME/.local/share
       # The frontend selects one implementation per interface by matching
       # the portals' UseIn= against XDG_CURRENT_DESKTOP. The session is
       # ubuntu:GNOME (run-session.sh), but the portal can be D-Bus
@@ -1461,6 +1488,9 @@ apps:
       - avahi-observe
   xdg-desktop-portal-rewrite-launchers:
     command: run.sh /usr/libexec/xdg-desktop-portal-rewrite-launchers
+    environment:
+      # Matches xdg-desktop-portal's dynamic launcher location.
+      XDG_DATA_HOME: $SNAP_REAL_HOME/.local/share
     plugs:
       - account-control
       - locale-control
@@ -1469,6 +1499,8 @@ apps:
       - timezone-control
       - systemd-user-control
       - gsettings
+      - dot-local-share-applications
+      - dot-local-share-xdg-desktop-portal
   xdg-document-portal:
     command: run.sh /usr/libexec/xdg-document-portal
     daemon: dbus
@@ -1718,6 +1750,18 @@ plugs:
     interface: personal-files
     write:
       - $HOME/.local/share/gvfs-metadata
+  dot-local-share-trash:
+    interface: personal-files
+    write:
+      - $HOME/.local/share/Trash
+  dot-local-share-applications:
+    interface: personal-files
+    write:
+      - $HOME/.local/share/applications
+  dot-local-share-xdg-desktop-portal:
+    interface: personal-files
+    write:
+      - $HOME/.local/share/xdg-desktop-portal
   dot-hidden:
     interface: personal-files
     write:
